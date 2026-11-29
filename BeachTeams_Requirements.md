@@ -64,3 +64,7 @@ There will be two user types in the application:
    - sends notification to the team owner
    - needs to be confirmed by the team owner
 4. Charge for replacement - pays the replacement player to the team where he/she replaces some player
+
+
+
+Claudecodesecret: ivkopivko
