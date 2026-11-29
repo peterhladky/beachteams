@@ -34,6 +34,7 @@ runs:
       uses: anthropics/claude-code-action@v1
       with:
         claude_code_oauth_token: ${{ inputs.oauth-token }}
+        allowed_bots: "github-actions[bot],github-actions"
         prompt: |
           You are the "${{ inputs.role }}" agent of this repository's agentic development pipeline.
 

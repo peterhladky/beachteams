@@ -71,20 +71,36 @@ Prefer pay-per-use API billing instead of your subscription? Create an Anthropic
 3. **Stay private on Free** and accept weaker enforcement (see "What is enforced and what is not" below).
 
 ## 7. Supabase and the app on your phone
-1. Create a Supabase project (free tier). In *Project Settings > API* copy the **Project URL** and the **anon public** key. (Never use or store the `service_role` key.)
+1. Create a Supabase project (free tier). You need two values from its dashboard (look under *Project Settings > API Keys*, or the **Connect** button at the top; Supabase moves these screens around, so search the dashboard if needed):
+   - the **Project URL** (`https://xxxx.supabase.co`)
+   - the **Publishable key** (`sb_publishable_...`). Supabase is retiring the old `anon` key (a long `eyJ...` token) by the end of 2026; the publishable key replaces it with the same low privileges. If the dashboard only shows the legacy tab, create a publishable key first.
+   Never use or store the **Secret key** (`sb_secret_...`) or the old `service_role` key anywhere in this project: they bypass all security.
 2. Create `app/.env` from the example and fill in the two values:
    ```powershell
    Copy-Item app\.env.example app\.env
    notepad app\.env
    ```
-3. Run the app:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxx
+   ```
+   (An older `.env` with `EXPO_PUBLIC_SUPABASE_ANON_KEY=` still works, but rename it.) These two values are public by design; they end up inside the app. After editing `.env`, restart Expo with `npx expo start -c`.
+3. Install and run the app. `npm ci` prints a lot of output; see "Messages that look scary but are harmless" below.
    ```powershell
    cd app
    npm ci
    npx expo start
    ```
-   Scan the QR code with Expo Go (Android) or the Camera app (iOS). Phone and PC must be on the same network (or use `npx expo start --tunnel`).
+   Scan the QR code with Expo Go (Android) or the Camera app (iOS). Phone and PC must be on the same network (or use `npx expo start --tunnel`). The default screen of the template appears; if it shows a "Supabase is not configured" error instead, `app/.env` is missing, misspelled or Expo was not restarted.
 4. Check the checks locally: `npm run check` (lint + typecheck + tests).
+
+### Messages that look scary but are harmless
+After `npm ci` you will see these. Do **not** run `npm audit fix --force`: it would upgrade packages beyond the versions your Expo SDK supports and break the app.
+| Message | Meaning | What to do |
+|---|---|---|
+| `npm warn deprecated glob / inflight / whatwg-encoding / eslint ...` | Libraries deep inside Expo, Jest and ESLint use old sub-dependencies. Their maintainers must update them, not you. | Nothing. |
+| `22 moderate severity vulnerabilities` (`npm audit`) | Almost all are in build and test tooling that is not shipped inside your app. | Nothing now. Upgrade Expo when a new SDK comes out (`npx expo install expo@latest`, then `npx expo install --fix`), ideally as a requirement through the pipeline. |
+| `npm warn install-scripts: 1 package has install scripts not yet covered by allowScripts (@parcel/watcher ...)` | Newer npm versions ask you to review packages that run code while installing. `@parcel/watcher` only compiles itself when no prebuilt binary exists for your system; Windows has one. | Nothing. (Optional, to silence it: in `app/` run `npm install-scripts ls` to review, then `npm install-scripts deny @parcel/watcher` and commit the `allowScripts` change in `app/package.json`.) |
 
 ## 8. Smoke test: run one idea through the whole pipeline
 Do this once to see every gate. Use `docs/examples/first-idea.md`.
@@ -175,6 +191,8 @@ Verified in a sandbox: the Expo app (lint, typecheck, tests, Android bundle expo
 | `agentic/protected-paths` is red | The PR changes rules/automation files. If you really want that, read it fully and add `rules-change-approved` (G6). |
 | `agentic/human-gates` is red | Untick/missing checklist: tick the boxes you really did. |
 | Developer says `blocked`, needs a package | Install it yourself (`cd app; npx expo install <pkg>`, commit to the branch `agent/req-N` or main as the comment says), then re-run `agent-developer`. |
+| App shows "Supabase is not configured" | `app/.env` missing, variable names misspelled, or Expo was not restarted. Fix the file, then `npx expo start -c`. |
+| Supabase calls fail with "Invalid API key" | The Publishable key was pasted with a space/line break, or you pasted the **Secret** key. Use the key that starts with `sb_publishable_`. |
 | Expo Go cannot open the app | Same Wi-Fi? Try `npx expo start --tunnel`. A native library needs a development build. |
 | `main-watch` opened an alert issue | Someone other than the approver pushed to `main`. Review the commit; revert it if it was not yours. |
 
