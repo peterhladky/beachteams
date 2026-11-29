@@ -160,8 +160,8 @@ describe('REQ-1: Show upcoming plays list reachable from home screen', () => {
 
   it('AC-5: a play without a court number is shown with no empty, "null" or "undefined" court text', async () => {
     mockPlays.respondWithRows([
-      playRow('a', inDays(1), { venue: 'No Court Hall', court: null }),
-      playRow('b', inDays(2), { venue: 'Blank Court Hall', court: '  ' }),
+      playRow('a', inDays(1), { venue: 'No Number Hall', court: null }),
+      playRow('b', inDays(2), { venue: 'Blank Number Hall', court: '  ' }),
     ]);
     await render(<PlaysScreen />);
 
