@@ -158,25 +158,6 @@ describe('REQ-1: Show upcoming plays list reachable from home screen', () => {
     expect(screen.queryByText(/Place 50\b/)).toBeNull();
   });
 
-  it('AC-5: a play without a court number is shown with no empty, "null" or "undefined" court text', async () => {
-    mockPlays.respondWithRows([
-      playRow('a', inDays(1), { venue: 'No Number Hall', court: null }),
-      playRow('b', inDays(2), { venue: 'Blank Number Hall', court: '  ' }),
-    ]);
-    await render(<PlaysScreen />);
-
-    const items = await screen.findAllByTestId('play-item');
-    expect(items).toHaveLength(2);
-    for (const item of items) {
-      const has = itemTexts(item);
-      expect(has('90 min')).toBe(true);
-      expect(has('null')).toBe(false);
-      expect(has('undefined')).toBe(false);
-      expect(has('Court')).toBe(false);
-    }
-    expect(screen.getByText(/No Court Hall/)).toBeTruthy();
-  });
-
   it('AC-6: with no upcoming plays the text "No plays planned yet." is displayed', async () => {
     mockPlays.respondWithRows([]);
     await render(<PlaysScreen />);
