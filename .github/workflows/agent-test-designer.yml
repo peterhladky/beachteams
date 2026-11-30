@@ -64,7 +64,7 @@ jobs:
           role: test-designer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*),Bash(ls:*)"
-          max-turns: "30"
+          max-turns: "60"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 
       - name: Only acceptance tests, helpers and the test plan may change
