@@ -15,12 +15,14 @@ export function getSupabase(): SupabaseClient {
   if (client) return client;
 
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) {
-    throw new Error('Supabase is not configured. Copy app/.env.example to app/.env and fill it in.');
+ // Publishable key (sb_publishable_...). The legacy anon name is accepted as a fallback.
+  const publicKey =
+    process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+if (!url || !publicKey) {    
+  throw new Error('Supabase is not configured. Copy app/.env.example to app/.env and fill it in.');
   }
 
-  client = createClient(url, anonKey, {
+client = createClient(url, publicKey, {
     auth: {
       storage: AsyncStorage,
       autoRefreshToken: true,
