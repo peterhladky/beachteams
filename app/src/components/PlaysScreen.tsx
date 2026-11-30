@@ -1,4 +1,5 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useUpcomingPlays } from '../hooks/useUpcomingPlays';
 import PlayItem from './PlayItem';
@@ -34,12 +35,15 @@ export default function PlaysScreen() {
   }
 
   return (
-    <FlatList
-      data={state.plays}
-      keyExtractor={(p) => p.id}
-      renderItem={({ item }) => <PlayItem play={item} />}
-      contentContainerStyle={styles.list}
-    />
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      <FlatList
+        data={state.plays}
+        keyExtractor={(p) => p.id}
+        renderItem={({ item }) => <PlayItem play={item} />}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.list}
+      />
+    </SafeAreaView>
   );
 }
 
@@ -48,5 +52,6 @@ const styles = StyleSheet.create({
   message: { fontSize: 16, marginBottom: 12, textAlign: 'center' },
   button: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 8, backgroundColor: '#1a56db' },
   buttonText: { color: '#fff', fontWeight: '600' },
-  list: { paddingHorizontal: 16 },
+  safe: { flex: 1, backgroundColor: '#fff' },
+  list: { padding: 16, gap: 12 },
 });
