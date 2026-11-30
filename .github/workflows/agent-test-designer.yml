@@ -63,7 +63,7 @@ jobs:
         with:
           role: test-designer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*)"
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*),Bash(ls:*)"
           max-turns: "30"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 

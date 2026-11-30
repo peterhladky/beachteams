@@ -17,7 +17,7 @@ inputs:
   max-turns:
     description: Hard limit on agent turns (cost brake)
     required: false
-    default: "30"
+    default: "60"
   model:
     description: Model alias or full model name
     required: false
@@ -34,7 +34,6 @@ runs:
       uses: anthropics/claude-code-action@v1
       with:
         claude_code_oauth_token: ${{ inputs.oauth-token }}
-        allowed_bots: "github-actions[bot],github-actions"
         prompt: |
           You are the "${{ inputs.role }}" agent of this repository's agentic development pipeline.
 
