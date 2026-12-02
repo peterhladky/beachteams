@@ -48,6 +48,7 @@ runs:
           --allowedTools "${{ inputs.allowed-tools }}"
           --disallowedTools "WebSearch"
         allowed_bots: "github-actions"
+        
     # FALLBACK: if the action above misbehaves in your repository (for example it creates its own
     # branch or pull request), replace the step above with this direct CLI call. It needs no
     # GitHub App, only the same CLAUDE_CODE_OAUTH_TOKEN secret.
