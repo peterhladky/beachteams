@@ -18,6 +18,7 @@ if [ "$status" = "blocked" ]; then
     echo
     echo "When resolved, run the Developer again: Actions > agent-developer > Run workflow (issue number $N)."
   } > "$msg"
+  failure_report_append "$msg"
   label_add "$N" "state:needs-human"
   comment "$N" "$msg"
   [ -z "$RUN_URL" ] || comment_text "$N" "Workflow run: $RUN_URL"

@@ -10,6 +10,7 @@ status=$(jget "$R" '.status')
 if [ "$status" = "blocked" ]; then
   msg=$(mktemp)
   { echo "The Developer could not apply the requested fix:"; echo; jq -r '.blocked_reason // "(no reason given)"' "$R"; } > "$msg"
+  failure_report_append "$msg"
   comment "$PR" "$msg"
   exit 0
 fi

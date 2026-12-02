@@ -28,13 +28,26 @@ label_rm() {
     gh api -X DELETE "repos/$REPO/issues/$n/labels/$enc" >/dev/null 2>&1 || true
   done
 }
+# Appends the automatic failure analysis (class, denied commands, proposed human action) to a
+# message file. Prints nothing when the run was clean. Never fails the caller.
+failure_report_append() {
+  local f="$1" rep
+  rep=$(bash "$(dirname "${BASH_SOURCE[0]}")/classify-failure.sh" --markdown 2>/dev/null || true)
+  if [ -n "$rep" ]; then
+    printf '\n%s\n' "$rep" >> "$f"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$rep" >> "$GITHUB_STEP_SUMMARY" || true; fi
+  fi
+  return 0
+}
 needs_human() {
-  local n="$1" msg="$2"
+  local n="$1" msg="$2" f
   label_add "$n" "state:needs-human"
   if [ -n "$RUN_URL" ]; then msg="$msg
 
 Workflow run: $RUN_URL"; fi
-  comment_text "$n" "$msg"
+  f=$(mktemp); printf '%s\n' "$msg" > "$f"
+  failure_report_append "$f"
+  comment "$n" "$f"; rm -f "$f"
 }
 issue_title() { gh issue view "$1" --repo "$REPO" --json title --jq .title; }
 issue_labels() { gh issue view "$1" --repo "$REPO" --json labels --jq '.labels[].name'; }
