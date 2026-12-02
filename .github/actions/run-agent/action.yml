@@ -48,7 +48,26 @@ runs:
           --allowedTools "${{ inputs.allowed-tools }}"
           --disallowedTools "WebSearch"
         allowed_bots: "github-actions"
-        
+
+    # Keep this attempt's execution log (the action overwrites it on the next attempt) so that
+    # scripts/agent/classify-failure.sh can name the denied commands and the failure class.
+    - name: Save execution log for failure analysis
+      if: always()
+      shell: bash
+      env:
+        ROLE: ${{ inputs.role }}
+      run: |
+        src="${RUNNER_TEMP}/claude-execution-output.json"
+        if [ -f "$src" ]; then
+          mkdir -p "${RUNNER_TEMP}/agent-logs"
+          cp "$src" "${RUNNER_TEMP}/agent-logs/${ROLE}-$(date +%s%N).json"
+          # One-line shape of the log in the job summary: lets a human (or a later fix) confirm
+          # that the classifier reads the format the action really writes.
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && command -v jq >/dev/null 2>&1; then
+            echo "agent log (${ROLE}): $(jq -c 'if type=="array" then {messages:(map(.type)|group_by(.)|map({(.[0]//"null"):length})|add), denials:([.[]|select(.type=="result")|(.permission_denials|length)])} else "not-an-array" end' "$src" 2>&1 | head -c 300)" >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+        fi
+
     # FALLBACK: if the action above misbehaves in your repository (for example it creates its own
     # branch or pull request), replace the step above with this direct CLI call. It needs no
     # GitHub App, only the same CLAUDE_CODE_OAUTH_TOKEN secret.
