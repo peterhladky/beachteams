@@ -17,6 +17,8 @@ permissions:
   id-token: write
 
 env:
+  # Deletions of superseded legacy tests (top-level app/__tests__/*.test.tsx) are acceptable in the guards.
+  ALLOW_DELETE: '^app/__tests__/[^/]+\.test\.tsx?$'
   REPO: ${{ github.repository }}
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
   N: ${{ inputs.issue }}
@@ -37,6 +39,25 @@ jobs:
           persist-credentials: false
           ref: ${{ format('agent/req-{0}', inputs.issue) }}
           fetch-depth: 0
+
+      - name: Sync agent branch with main (plumbing, rules and prompts must be current)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Everything below (scripts, local action, role prompts) is executed from this checkout, so a
+          # stale agent branch would silently run stale plumbing and miss every fix made on main.
+          git config user.name "agentic-pipeline[bot]"
+          git config user.email "agentic-pipeline@users.noreply.github.com"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin main
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Branch already contains main."
+          else
+            git merge --no-edit -m "chore: sync agent branch with main" FETCH_HEAD \
+              || { git merge --abort || true; echo "::error::Merging main into the agent branch conflicts. A human must resolve it on the branch."; exit 1; }
+            echo "Merged main into the agent branch."
+          fi
 
       - name: Sanity checks (approvals are in place)
         env:
@@ -69,9 +90,12 @@ jobs:
         with:
           role: developer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint),Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
           max-turns: "40"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
+
+      - name: Apply delete list (validated, attempt 1)
+        run: bash scripts/agent/apply-deletes.sh agent-out/delete.txt
 
       - name: Guards (attempt 1)
         id: r1
@@ -100,10 +124,14 @@ jobs:
         with:
           role: developer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint),Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
           max-turns: "30"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
           extra-instructions: "This is attempt 2 of 2. The previous attempt failed the checks; the failure log is in agent-in/check.log. Fix only what the log shows, then run the checks again. If you cannot fix it, stop with status blocked."
+
+      - name: Apply delete list (validated, attempt 2)
+        if: steps.check1.outcome == 'failure'
+        run: bash scripts/agent/apply-deletes.sh agent-out/delete.txt
 
       - name: Guards (attempt 2)
         if: steps.check1.outcome == 'failure'

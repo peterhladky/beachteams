@@ -107,5 +107,16 @@ eq "default log dir is read" "$(RUNNER_TEMP="$work/runner" cls --result /nonexis
 cp "$work/turns.json" "$work/runner/agent-logs/test-designer-1700000000000000000.json"
 eq "role inferred from log name" "$(bash "$SUT" --json --result /nonexistent "$work/runner/agent-logs/test-designer-1700000000000000000.json" | jq -r .role)" test-designer
 
+# 16 guard violation (file written by assert-only-changed.sh) is reported with its paths
+printf 'assert-only-changed: files outside the allowed paths\napp/__tests__/home.test.tsx\n' > "$work/guard.txt"
+json=$(bash "$SUT" --json --result /nonexistent --guard "$work/guard.txt" "$work/deny.json")
+eq "guard violation class (before denials)" "$(jq -r .class <<<"$json")" GUARD_VIOLATION
+eq "guard paths listed" "$(jq -r '.guard.paths[0]' <<<"$json")" app/__tests__/home.test.tsx
+eq "denials still listed next to the guard" "$(jq -r '.denied | length' <<<"$json")" 2
+out=$(bash "$SUT" --markdown --result /nonexistent --guard "$work/guard.txt" "$work/ok.json")
+has "markdown names the rejected path" "$out" 'app/__tests__/home.test.tsx'
+has "markdown points to delete.txt" "$out" 'agent-out/delete.txt'
+eq "no guard file means no guard class" "$(cls --result /nonexistent --guard "$work/none-guard.txt" "$work/ok.json")" NONE
+
 echo; echo "$((n-fails))/$n passed"
 [ "$fails" -eq 0 ]

@@ -3,27 +3,30 @@
 # Reporting only: it never changes labels, files or workflows, and it ALWAYS exits 0, so it can be
 # called from failure paths without making them worse.
 #
-#   classify-failure.sh [--json|--markdown] [--role ROLE] [--result agent-out/result.json] [LOG ...]
+#   classify-failure.sh [--json|--markdown] [--role ROLE] [--result agent-out/result.json] [--guard FILE] [LOG ...]
 #
 # LOG: claude-execution-output.json files (a JSON array or JSON lines). Default: every file in
 #      $RUNNER_TEMP/agent-logs/ (saved by .github/actions/run-agent per attempt), else
 #      $RUNNER_TEMP/claude-execution-output.json.
+# --guard FILE: paths a guard (assert-only-changed.sh / protected-paths.sh) rejected, written by the guard
+#      to ${RUNNER_TEMP:-/tmp}/guard-failure.txt (first line = guard name, then one path per line).
 # Output --json (default): one object {class, signature, role, attempts, denied, blocked, ...}.
 # Output --markdown: a short comment section; prints NOTHING when there is nothing to report.
 #
-# Classes (priority order): QUOTA, TURN_LIMIT, NO_RESULT, TRANSIENT, PERMISSION_DENIAL,
+# Classes (priority order): QUOTA, TURN_LIMIT, NO_RESULT, TRANSIENT, GUARD_VIOLATION, PERMISSION_DENIAL,
 #   AGENT_ERROR, BLOCKED, NO_LOG, NONE. For BLOCKED, `hint` may be missing_dep or test_defect
 #   (keyword heuristic only; it is a hint for a human, not a decision).
 # Secrets are redacted and long commands truncated (HARD-RULES 7).
 set -uo pipefail
 
-mode=json; role="${ROLE:-}"; result=agent-out/result.json; logs=()
+mode=json; role="${ROLE:-}"; result=agent-out/result.json; guard="${RUNNER_TEMP:-/tmp}/guard-failure.txt"; logs=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --json) mode=json ;;
     --markdown) mode=markdown ;;
     --role) role="${2:-}"; shift ;;
     --result) result="${2:-}"; shift ;;
+    --guard) guard="${2:-}"; shift ;;
     *) logs+=("$1") ;;
   esac
   shift
@@ -96,13 +99,16 @@ done
 rj='{}'
 if [ -s "$result" ] && jq -e . "$result" >/dev/null 2>&1; then rj=$(jq -c . "$result"); fi
 
+guard_json='[]'
+if [ -s "$guard" ]; then guard_json=$(jq -R -s -c 'split("\n") | map(select(. != ""))' "$guard" 2>/dev/null || echo '[]'); fi
+
 # ---- combine ----------------------------------------------------------------------------------
 read -r -d '' COMBINE <<'JQ'
-def prio: ["QUOTA","TURN_LIMIT","NO_RESULT","TRANSIENT","PERMISSION_DENIAL","AGENT_ERROR"];
+def prio: ["QUOTA","TURN_LIMIT","NO_RESULT","TRANSIENT","GUARD_VIOLATION","PERMISSION_DENIAL","AGENT_ERROR"];
 def redact:
     gsub("(gh[pousr]_|github_pat_)[A-Za-z0-9_]+"; "[REDACTED]")
   | gsub("sk-[A-Za-z0-9_-]{10,}"; "[REDACTED]");
-($attempts | map(.class)) as $classes
+(($attempts | map(.class)) + (if ($guard | length) > 0 then ["GUARD_VIOLATION"] else [] end)) as $classes
 | (prio | map(select(. as $c | $classes | index($c))) | first) as $found
 | ($rj.status // "") as $status
 | (($rj.blocked_reason // "") | tostring | redact) as $reason
@@ -121,6 +127,7 @@ def redact:
     role: (if $role != "" then $role else ($attempts | map(.file // "" | sub("-[0-9]+\\.json$"; "")) | map(select(. != "")) | first // "") end),
     result_status: $status,
     blocked_reason: ($reason | if length > 600 then .[0:600] + "..." else . end),
+    guard: (if ($guard | length) > 0 then {name: $guard[0], paths: $guard[1:][:30]} else null end),
     attempts: $attempts,
     denied: ($attempts | map(.denied) | add // [] | unique_by(.tool + "|" + .detail)),
     turns: ($attempts | map(.num_turns // 0) | add // 0),
@@ -128,12 +135,12 @@ def redact:
   }
 JQ
 
-report=$(jq -n -c --slurpfile attempts_raw "$attempts" --argjson rj "$rj" --arg role "$role" \
+report=$(jq -n -c --slurpfile attempts_raw "$attempts" --argjson rj "$rj" --argjson guard "$guard_json" --arg role "$role" \
   '($attempts_raw) as $attempts | '"$COMBINE" 2>/dev/null) \
   || report='{"class":"NONE","hint":"","role":"","result_status":"","blocked_reason":"","attempts":[],"denied":[],"turns":0,"cost_usd":0}'
 
 # signature: stable across re-runs of the same problem (no digits, no timestamps)
-sigsrc=$(jq -r '[.class, .hint, .role, (.denied | map(.tool + ":" + .detail) | sort | join(";")),
+sigsrc=$(jq -r '[.class, .hint, .role, (.denied | map(.tool + ":" + .detail) | sort | join(";")), ((.guard.paths // []) | sort | join(";")),
                  (.blocked_reason | ascii_downcase | gsub("[0-9]+"; "#") | .[0:200])] | join("|")' <<<"$report")
 sig=$(printf '%s' "$sigsrc" | sha256sum | cut -c1-12)
 report=$(jq -c --arg sig "$sig" '. + {signature: $sig}' <<<"$report")
@@ -159,6 +166,11 @@ if (.class == "NONE") and ((.denied | length) == 0) then empty else
      "- **Class:** `\(.class)`\(if .hint != "" then " (hint: `\(.hint)`)" else "" end) · role `\(.role)` · signature `\(.signature)`",
      "- Agent turns: \(.turns), notional cost: \(.cost_usd * 100 | round / 100) USD",
      (if .result_status != "" then "- Agent result status: `\(.result_status)`" else empty end),
+     (if .guard != null then
+        "",
+        "**Rejected by guard `\(.guard.name)`:**",
+        (.guard.paths[:15][] | "- `\(.)`")
+      else empty end),
      (if (.denied | length) > 0 then
         "",
         "**Denied by the agent sandbox (\(.denied | length)):**",
@@ -166,7 +178,9 @@ if (.class == "NONE") and ((.denied | length) == 0) then empty else
       else empty end),
      "",
      "**Human action:** " + (
-       if .class == "PERMISSION_DENIAL" then
+       if .class == "GUARD_VIOLATION" then
+         "the agent finished, but a guard rejected files outside the area its role may change (listed above), so nothing was pushed. A superseded legacy test or source file the agent must remove goes into `agent-out/delete.txt` (the workflow deletes it); otherwise the agent must not touch that path. If the area itself should be allowed, change the guard regex in the workflow."
+       elif .class == "PERMISSION_DENIAL" then
          "the commands above are not covered by `allowed-tools` of this role in the workflow. Re-running without changing that repeats the same denial. Adjust the allow-list in `.github/workflows/` for the safe ones, then re-run."
        elif .class == "TURN_LIMIT" then
          "the agent ran out of turns before finishing. Raise `max-turns` for this role in the workflow or retry once."
