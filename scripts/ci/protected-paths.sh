@@ -33,6 +33,7 @@ fi
 if [ -n "$hits" ]; then
   echo "Protected paths changed:"
   printf '%s\n' "$hits"
+  { echo "protected-paths: protected paths changed"; printf '%s\n' "$hits"; } > "${RUNNER_TEMP:-/tmp}/guard-failure.txt" || true
   exit 1
 fi
 echo "No protected paths changed."

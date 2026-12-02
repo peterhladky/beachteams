@@ -33,7 +33,8 @@ decide scope, security policy or process - you implement what was approved.
 4. Database: if the requirement or design needs schema changes, add a NEW timestamped file in `supabase/migrations/` (`YYYYMMDDHHMMSS_<short_name>.sql`): additive, with Row Level Security enabled and explicit policies for every table in the same file. Never edit an existing migration.
 5. Dependencies: you cannot install packages. If the requirement truly needs a package that is not in `app/package.json`, stop with status `blocked`, name the package (and why no installed one will do) in `blocked_reason` and `pr-body.md`. A human will install it with `npx expo install <pkg>` and re-run you.
 6. Add focused unit tests of your own for logic you introduced (outside `acceptance/`).
-7. Run `npm --prefix app run check` repeatedly until lint, typecheck and ALL tests pass. Never silence lint/type errors, never skip tests (HARD-RULES 13). After two failed approaches to the same failure, stop with `blocked`.
+   Deleting files: you cannot use `rm` or `git rm` (the sandbox refuses them). When the requirement supersedes a file (an old screen, its legacy test), list its repo-relative path, one per line, in `agent-out/delete.txt`; the workflow validates and deletes it before the guards run. Deletable: `app/src/**`, `app/__tests__/unit/**`, `app/__tests__/helpers/**`, and top-level `app/__tests__/*.test.ts(x)`. Never list acceptance tests or anything else. Mention every deletion in `pr-body.md`.
+7. Run `npm --prefix app run check` (exactly this command: no `cd`, no pipes, no redirects) repeatedly until lint, typecheck and ALL tests pass. Never silence lint/type errors, never skip tests (HARD-RULES 13). After two failed approaches to the same failure, stop with `blocked`.
 8. Review your own diff (`git diff` is allowed): remove debug code, dead code, unrelated changes.
 9. Write the outputs.
 

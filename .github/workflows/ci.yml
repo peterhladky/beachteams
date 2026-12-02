@@ -102,6 +102,25 @@ jobs:
         if: steps.scope.outputs.app == 'true'
         run: npm --prefix app run test
 
+  pipeline-scripts:
+    needs: resolve
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # Self-tests of the pipeline's own scripts (failure classifier, guards, delete list, branch sync).
+      # Cheap and independent of the app, so they run for every pull request.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - name: Classifier self-test
+        run: bash scripts/ci/test-classify-failure.sh
+      - name: Guards self-test
+        run: bash scripts/ci/test-guards.sh
+
   protected-paths:
     needs: resolve
     if: github.event.action != 'edited'
@@ -177,7 +196,7 @@ jobs:
           echo "All human gates are ticked."
 
   report:
-    needs: [resolve, check, protected-paths, human-gates]
+    needs: [resolve, check, pipeline-scripts, protected-paths, human-gates]
     if: always() && needs.resolve.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -196,6 +215,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ needs.resolve.outputs.sha }}
           R_CHECK: ${{ needs.check.result }}
+          R_SCRIPTS: ${{ needs.pipeline-scripts.result }}
           R_PATHS: ${{ needs.protected-paths.result }}
           R_GATES: ${{ needs.human-gates.result }}
           BRANCH: ${{ needs.resolve.outputs.branch }}
@@ -207,6 +227,7 @@ jobs:
             bash scripts/ci/set-status.sh "$SHA" "agentic/$1" "$state" "$1: $2"
           }
           post ci "$R_CHECK"
+          post scripts "$R_SCRIPTS"
           post protected-paths "$R_PATHS"
           post human-gates "$R_GATES"
           # The agent review applies to agent branches only; human pull requests are your own responsibility.
