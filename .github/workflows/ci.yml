@@ -55,23 +55,51 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      pull-requests: read
     steps:
+      # The app suite only says something about a pull request that can change the app. A pipeline-only
+      # PR (.github, scripts, .claude, docs) must not be blocked by app tests that are red on the base
+      # branch for other reasons (e.g. acceptance tests merged before their implementation).
+      # The file list comes from the GitHub API, not from the PR's own content. If the call fails, the
+      # job fails (fail closed). Renames count with their old path too.
+      - name: Does this pull request touch the app?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ needs.resolve.outputs.pr }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
+          if printf '%s\n' "$files" | grep -qE '^(app/|supabase/)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "Files under app/ or supabase/ changed: running lint, typecheck and tests."
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+            echo "No files under app/ or supabase/ changed: app lint, typecheck and tests are not applicable to this pull request." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@v4
+        if: steps.scope.outputs.app == 'true'
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.app == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Install
+        if: steps.scope.outputs.app == 'true'
         run: npm --prefix app ci
       - name: Lint
+        if: steps.scope.outputs.app == 'true'
         run: npm --prefix app run lint
       - name: Typecheck
+        if: steps.scope.outputs.app == 'true'
         run: npm --prefix app run typecheck
       - name: Tests
+        if: steps.scope.outputs.app == 'true'
         run: npm --prefix app run test
 
   protected-paths:
