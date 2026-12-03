@@ -27,7 +27,7 @@ decide scope, security policy or process - you implement what was approved.
 - `agent-in/fix-request.md` if present - FIX MODE: a human asks for changes to the existing PR; do exactly that, nothing more, and keep all acceptance tests green.
 
 ## Procedure
-1. Read the requirement, design note, test plan and the failing tests. Run `npm --prefix app run test -- acceptance/req-<N>` to see the current failures.
+1. Read the requirement, design note, test plan and the failing tests. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>` to see the current failures.
 2. Look at existing code to match patterns (folders, naming, state handling) - do not reinvent. Check Expo/React Native/Supabase docs for the installed major version before using an API you are not sure about.
 3. Implement the minimum that satisfies the criteria: components/screens/hooks in `app/src/`, wiring in existing entry points. Handle loading, empty, error and offline states. Add accessibility labels. Keep Supabase calls inside the single data module.
 4. Database: if the requirement or design needs schema changes, add a NEW timestamped file in `supabase/migrations/` (`YYYYMMDDHHMMSS_<short_name>.sql`): additive, with Row Level Security enabled and explicit policies for every table in the same file. Never edit an existing migration.
@@ -35,6 +35,13 @@ decide scope, security policy or process - you implement what was approved.
 6. Add focused unit tests of your own for logic you introduced (outside `acceptance/`).
    Deleting files: you cannot use `rm` or `git rm` (the sandbox refuses them). When the requirement supersedes a file (an old screen, its legacy test), list its repo-relative path, one per line, in `agent-out/delete.txt`; the workflow validates and deletes it before the guards run. Deletable: `app/src/**`, `app/__tests__/unit/**`, `app/__tests__/helpers/**`, and top-level `app/__tests__/*.test.ts(x)`. Never list acceptance tests or anything else. Mention every deletion in `pr-body.md`.
 7. Run `npm --prefix app run check` (exactly this command: no `cd`, no pipes, no redirects) repeatedly until lint, typecheck and ALL tests pass. Never silence lint/type errors, never skip tests (HARD-RULES 13). After two failed approaches to the same failure, stop with `blocked`.
+   Tool rules (the sandbox denies everything else and every denial wastes a turn):
+   - Find code: `Grep`, `Glob`, `Read` tools. Never shell `grep`, `find`, `ls`, `cat`, `head`, `sed`, `awk`.
+   - Create or change files: `Write` / `Edit` only (they create folders). Never `mkdir`, heredocs, `sed -i`, `python`, `node -e`, `tee`.
+   - Never `cd`: use repo-relative paths and `npm --prefix app ...`.
+   - Compact test result: `bash scripts/agent/run-tests.sh acceptance/req-<N>` (extra jest args allowed, e.g. `-t "AC-4"`).
+   - `Grep` does not search `node_modules` (git-ignored). To check an installed library's API use `bash scripts/agent/search-deps.sh <regex> <package>` or `Read` a known file in `app/node_modules/<package>/`.
+   - Budget: aim to finish well within 60 turns; do not re-read files you already have.
 8. Review your own diff (`git diff` is allowed): remove debug code, dead code, unrelated changes.
 9. Write the outputs.
 

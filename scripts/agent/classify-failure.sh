@@ -5,6 +5,8 @@
 #
 #   classify-failure.sh [--json|--markdown] [--role ROLE] [--result agent-out/result.json] [--guard FILE] [LOG ...]
 #
+# A sibling "<log without .json>.meta" holds the configured max-turns (written by the run-agent action);
+#      the action fails a run that used MORE turns than that even when the agent reported success.
 # LOG: claude-execution-output.json files (a JSON array or JSON lines). Default: every file in
 #      $RUNNER_TEMP/agent-logs/ (saved by .github/actions/run-agent per attempt), else
 #      $RUNNER_TEMP/claude-execution-output.json.
@@ -73,11 +75,12 @@ norm as $m
     num_turns: ($res.num_turns // null),
     cost_usd: ($res.total_cost_usd // null),
     text: ($text | redact | trunc(300)),
+    max_turns: $max,
     denied: $denied
   }
 | . + {class:
     (if (.has_result | not) then "NO_RESULT"
-     elif .subtype == "error_max_turns" then "TURN_LIMIT"
+     elif .subtype == "error_max_turns" or ($max > 0 and .num_turns != null and .num_turns > $max) then "TURN_LIMIT"
      elif .is_error and (.text | test("usage limit|limit reached|credit balance|out of (extra )?usage|quota exceeded"; "i")) then "QUOTA"
      elif .is_error and (.text | test("rate.?limit|overloaded|\\b429\\b|\\b50[0234]\\b|ECONNRESET|ETIMEDOUT|temporarily unavailable"; "i")) then "TRANSIENT"
      elif (.denied | length) > 0 then "PERMISSION_DENIAL"
@@ -88,7 +91,8 @@ JQ
 attempts=$(mktemp); trap 'rm -f "$attempts"' EXIT
 for f in "${logs[@]}"; do
   [ -f "$f" ] || continue
-  if out=$(jq -c -s "$ATTEMPT" "$f" 2>/dev/null) && [ -n "$out" ]; then
+  maxt=0; [ -s "${f%.json}.meta" ] && maxt=$(tr -cd '0-9' < "${f%.json}.meta"); maxt=${maxt:-0}
+  if out=$(jq -c -s --argjson max "$maxt" "$ATTEMPT" "$f" 2>/dev/null) && [ -n "$out" ]; then
     jq -c --arg f "$(basename "$f")" '. + {file: $f}' <<<"$out" >> "$attempts"
   else
     # an unreadable log still counts as an attempt that produced no result
@@ -131,6 +135,8 @@ def redact:
     attempts: $attempts,
     denied: ($attempts | map(.denied) | add // [] | unique_by(.tool + "|" + .detail)),
     turns: ($attempts | map(.num_turns // 0) | add // 0),
+    max_turns_used: ($attempts | map(.num_turns // 0) | max // 0),
+    max_turns_limit: ($attempts | map(.max_turns // 0) | max // 0),
     cost_usd: ($attempts | map(.cost_usd // 0) | add // 0)
   }
 JQ
@@ -156,8 +162,13 @@ def base_cmd: split("\n")[0] | split("|")[0] | split(";")[0] | split("&&")[0] | 
 def forbidden: test("^(rm|git rm|git push|git commit|git checkout|gh|curl|wget|sudo|chmod|chown|ssh)( |$)");
 def suggest:
   if .tool == "Bash" then
-    (.detail | base_cmd) as $b
-    | if ($b | forbidden) then "must NOT be allowed (HARD-RULES); the task needs another mechanism, e.g. a file list the workflow applies"
+    .detail as $d | ($d | base_cmd) as $b
+    | if (($b | forbidden) or ($d | test("(^|[;&|] *)(rm|git rm|git push|git commit|gh|curl|wget|sudo) "))) then "must NOT be allowed (HARD-RULES); use another mechanism, e.g. a file list the workflow applies"
+      elif ($d | test("(^|[;&|] *)cd ")) then "`cd` is never needed: use `npm --prefix app` and repo-relative paths"
+      elif ($d | test("<<|sed -i|(^|[;&|] *)(mkdir|tee|python3?|node|perl|ruby) |cat +>")) then "file work belongs to the Write/Edit tools (they create folders); scripts are not allowed"
+      elif ($d | test("^npm --prefix app run (check|lint|typecheck)")) then "run exactly `\($b)` without pipes or redirects (every part of a piped command must be allowed)"
+      elif ($d | test("run test")) then "use `bash scripts/agent/run-tests.sh <args>` for a compact test result"
+      elif ($d | test("(^|[;&|] *)(grep|rg|find|ls|cat|head|tail|wc|awk|sed) ")) then "use the Grep/Glob/Read tools; inside node_modules use `bash scripts/agent/search-deps.sh <regex> <package>`"
       elif $b == "" then "no command text available"
       else "allow with `Bash(\($b):*)` if it is safe" end
   else "check that the path is inside the role's allowed paths" end;
@@ -166,6 +177,8 @@ if (.class == "NONE") and ((.denied | length) == 0) then empty else
      "- **Class:** `\(.class)`\(if .hint != "" then " (hint: `\(.hint)`)" else "" end) · role `\(.role)` · signature `\(.signature)`",
      "- Agent turns: \(.turns), notional cost: \(.cost_usd * 100 | round / 100) USD",
      (if .result_status != "" then "- Agent result status: `\(.result_status)`" else empty end),
+     (if .blocked_reason != "" then "- Agent said: \(.blocked_reason | gsub("\n"; " ") | .[0:300])" else empty end),
+     (if .max_turns_limit > 0 then "- Turn limit: used \(.max_turns_used) of \(.max_turns_limit)" else empty end),
      (if .guard != null then
         "",
         "**Rejected by guard `\(.guard.name)`:**",
@@ -183,7 +196,7 @@ if (.class == "NONE") and ((.denied | length) == 0) then empty else
        elif .class == "PERMISSION_DENIAL" then
          "the commands above are not covered by `allowed-tools` of this role in the workflow. Re-running without changing that repeats the same denial. Adjust the allow-list in `.github/workflows/` for the safe ones, then re-run."
        elif .class == "TURN_LIMIT" then
-         "the agent ran out of turns before finishing. Raise `max-turns` for this role in the workflow or retry once."
+         "the agent used more turns than allowed, so the run failed and NOTHING was pushed (its work is discarded). Raise `max-turns` for this role in the workflow" + (if .max_turns_limit > 0 then " (now \(.max_turns_limit), used \(.max_turns_used); try \((.max_turns_used * 13 / 10) | ceil))" else "" end) + ". Denied commands above waste turns; fix those first."
        elif .class == "QUOTA" then
          "usage limit reached. Do not retry now; wait for the reset (claude.ai usage page), then re-run."
        elif .class == "TRANSIENT" or .class == "NO_RESULT" or .class == "NO_LOG" then

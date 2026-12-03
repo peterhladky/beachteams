@@ -90,8 +90,8 @@ jobs:
         with:
           role: developer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
-          max-turns: "40"
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(bash scripts/agent/run-tests.sh:*),Bash(bash scripts/agent/search-deps.sh:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
+          max-turns: "80"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 
       - name: Apply delete list (validated, attempt 1)
@@ -124,8 +124,8 @@ jobs:
         with:
           role: developer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
-          max-turns: "30"
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(bash scripts/agent/run-tests.sh:*),Bash(bash scripts/agent/search-deps.sh:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
+          max-turns: "40"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
           extra-instructions: "This is attempt 2 of 2. The previous attempt failed the checks; the failure log is in agent-in/check.log. Fix only what the log shows, then run the checks again. If you cannot fix it, stop with status blocked."
 

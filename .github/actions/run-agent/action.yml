@@ -56,11 +56,14 @@ runs:
       shell: bash
       env:
         ROLE: ${{ inputs.role }}
+        MAX_TURNS: ${{ inputs.max-turns }}
       run: |
         src="${RUNNER_TEMP}/claude-execution-output.json"
         if [ -f "$src" ]; then
           mkdir -p "${RUNNER_TEMP}/agent-logs"
-          cp "$src" "${RUNNER_TEMP}/agent-logs/${ROLE}-$(date +%s%N).json"
+          dst="${RUNNER_TEMP}/agent-logs/${ROLE}-$(date +%s%N)"
+          cp "$src" "$dst.json"
+          printf '%s\n' "$MAX_TURNS" > "$dst.meta"
           # One-line shape of the log in the job summary: lets a human (or a later fix) confirm
           # that the classifier reads the format the action really writes.
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && command -v jq >/dev/null 2>&1; then

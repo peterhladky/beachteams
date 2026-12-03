@@ -38,9 +38,37 @@ mklog "$work/deny.json" '{"type":"result","subtype":"success","is_error":false,"
 out=$(bash "$SUT" --markdown --role developer --result /nonexistent "$work/deny.json")
 eq "denials classified" "$(cls --result /nonexistent "$work/deny.json")" PERMISSION_DENIAL
 has "names the piped check command" "$out" 'npm --prefix app run check 2>&1'
-has "suggests a narrow allow pattern" "$out" 'Bash(npm --prefix app run check:*)'
+has "piped check: tells the agent to run it without pipes" "$out" 'without pipes or redirects'
 has "rm is never suggested" "$out" 'must NOT be allowed'
 has "role is shown" "$out" 'role `developer`'
+
+# 3b suggestions by kind of denied command
+DK='[{"tool_name":"Bash","tool_use_id":"k1","tool_input":{"command":"cd /w/app && grep -rn Foo node_modules/x | head"}},{"tool_name":"Bash","tool_use_id":"k2","tool_input":{"command":"cd /w/app && mkdir -p src/a && cat > src/a/b.ts <<EOF\nx\nEOF"}},{"tool_name":"Bash","tool_use_id":"k3","tool_input":{"command":"python3 - <<EOF\nprint(1)\nEOF"}},{"tool_name":"Bash","tool_use_id":"k4","tool_input":{"command":"npm --prefix app run test -- a | grep Tests"}},{"tool_name":"Bash","tool_use_id":"k5","tool_input":{"command":"npx expo-doctor"}},{"tool_name":"Bash","tool_use_id":"k6","tool_input":{"command":"grep -rn Foo app/node_modules/x | head"}}]'
+mklog "$work/kinds.json" '{"type":"result","subtype":"success","is_error":false,"num_turns":5,"permission_denials":'"$DK"'}'
+out=$(bash "$SUT" --markdown --role developer --result /nonexistent "$work/kinds.json")
+has "cd is never suggested for allowing" "$out" '`cd` is never needed'
+has "file work points to Write/Edit" "$out" 'Write/Edit tools'
+has "test runs point to the wrapper" "$out" 'scripts/agent/run-tests.sh'
+has "searches point to Grep or search-deps" "$out" 'scripts/agent/search-deps.sh'
+has "unknown safe command gets a narrow pattern" "$out" 'Bash(npx expo-doctor:*)'
+hasnt "cd prefix is not offered as an allow pattern" "$out" 'Bash(cd '
+
+# 3c turn limit: a "successful" run above the configured max (what the action rejects) + meta file
+mklog "$work/over.json" '{"type":"result","subtype":"success","is_error":false,"num_turns":66,"total_cost_usd":0.77}'
+printf '40\n' > "$work/over.meta"
+json=$(bash "$SUT" --json --result /nonexistent "$work/over.json")
+eq "success above max-turns is TURN_LIMIT" "$(jq -r .class <<<"$json")" TURN_LIMIT
+out=$(bash "$SUT" --markdown --role developer --result /nonexistent "$work/over.json")
+has "turn advice names the numbers" "$out" 'used 66 of 40'
+has "turn advice proposes a new limit" "$out" 'try 86'
+mklog "$work/under.json" '{"type":"result","subtype":"success","is_error":false,"num_turns":36}'
+printf '40\n' > "$work/under.meta"
+eq "under the limit is fine" "$(cls --result /nonexistent "$work/under.json")" NONE
+
+# 3d the agent's blocked reason is shown in the report
+echo '{"status":"blocked","blocked_reason":"expo-asset is missing; a human must install it."}' > "$work/r-reason.json"
+out=$(bash "$SUT" --markdown --role developer --result "$work/r-reason.json" "$work/ok.json")
+has "blocked reason is shown" "$out" 'Agent said: expo-asset is missing'
 
 # 4 denial only visible as a tool_result error; command resolved from the tool_use
 TU='{"type":"assistant","message":{"content":[{"type":"tool_use","id":"u9","name":"Bash","input":{"command":"git rm app/__tests__/home.test.tsx"}}]}}'
