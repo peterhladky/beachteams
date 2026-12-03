@@ -53,3 +53,30 @@ issue_title() { gh issue view "$1" --repo "$REPO" --json title --jq .title; }
 issue_labels() { gh issue view "$1" --repo "$REPO" --json labels --jq '.labels[].name'; }
 risk_of() { issue_labels "$1" | grep -E '^risk:' | head -1 | sed 's/^risk://' || true; }
 dispatch() { local wf="$1"; shift; gh workflow run "$wf" --repo "$REPO" --ref "$BASE_BRANCH" "$@"; }
+
+# Prints the "Prepare your phone" section of a PR body (plain text, no checkboxes, so it never
+# affects the Human gates checklist). Always uses the branch tip, so it stays true after /fix commits.
+# Usage: phone_prep_section <branch> [package.json]
+phone_prep_section() {
+  local branch="${1:?branch}" pkg="${2:-app/package.json}" sdk=""
+  if [ -f "$pkg" ]; then sdk=$(jq -r '.dependencies.expo // ""' "$pkg" 2>/dev/null | sed -E 's/^[^0-9]*([0-9]+).*/\1/'); fi
+  case "$sdk" in ''|*[!0-9]*) sdk="" ;; esac
+  echo "## Prepare your phone (do this first)"
+  echo "A stale local copy of this branch shows an old or blank app. In a terminal at the repository root:"
+  echo '```'
+  echo "git status                  # must say: working tree clean (otherwise stash or discard your changes)"
+  echo "git fetch origin"
+  echo "git switch -C $branch origin/$branch"
+  echo "git log --oneline -1        # must show the SAME commit as the last commit of this PR"
+  echo "cd app"
+  echo "npm install"
+  echo "npx expo start -c           # -c clears the cache; add --tunnel if the phone is not on the same Wi-Fi"
+  echo '```'
+  if [ -n "$sdk" ]; then
+    echo "- Expo Go on the phone must be version **$sdk.x** (this project uses Expo SDK $sdk). The App Store version can lag behind: check the version in the Expo Go app."
+  else
+    echo "- Expo Go on the phone must match the project's Expo SDK (see \`expo\` in \`app/package.json\`)."
+  fi
+  echo "- Still blank? Shake the phone, tap Reload. If it stays blank, copy the red lines from the terminal into a comment on this PR."
+  echo "- Delete nothing and edit nothing in VS Code while testing; discard changes afterwards with \`git restore .\`."
+}
