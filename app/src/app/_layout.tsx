@@ -5,7 +5,9 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" />
-      <Stack />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+      </Stack>
     </>
   );
 }
