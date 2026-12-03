@@ -1,34 +1,48 @@
 name: agent-release-tag
 
 # Merging a release PR (agent/release-vX.Y.Z) as the approver creates the tag and a GitHub release (gate G5).
+# Triggered by the push to main that the merge creates (GitHub blocks pull_request_target in public repos by
+# default since 2026-12-02, and this workflow only ever needs trusted code from main).
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
+    paths: ['docs/releases/**']
 
 permissions:
   contents: write
+  pull-requests: read
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
 
 jobs:
   tag:
-    if: >-
-      github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'agent/release-v') &&
-      github.event.pull_request.merged_by.login == (vars.APPROVER || github.repository_owner)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.sha }}
+      - name: Was this the approver merging a release PR?
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          APPROVER: ${{ vars.APPROVER || github.repository_owner }}
+        run: bash scripts/ci/find-release-pr.sh | tee -a "$GITHUB_OUTPUT"
       - name: Create tag and GitHub release
+        if: steps.pr.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           version=$(jq -r .version app/package.json)
           tag="v$version"
           notes="docs/releases/$tag.md"
           [ -s "$notes" ] || { echo "::error::$notes is missing"; exit 1; }
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release $tag already exists, nothing to do."; exit 0; fi
           gh release create "$tag" --target "$SHA" --title "$tag" --notes-file "$notes"
