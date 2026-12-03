@@ -1,10 +1,11 @@
 name: gate-guard
 
 # Gate labels are human approvals. If anyone but the approver applies one, remove it again.
+# (pull_request, not pull_request_target: GitHub blocks that trigger by default in public repos since 2026-12-02.)
 on:
   issues:
     types: [labeled]
-  pull_request_target:
+  pull_request:
     types: [labeled]
 
 permissions:
