@@ -39,7 +39,8 @@ decide scope, security policy or process - you implement what was approved.
    - Find code: `Grep`, `Glob`, `Read` tools. Never shell `grep`, `find`, `ls`, `cat`, `head`, `sed`, `awk`.
    - Create or change files: `Write` / `Edit` only (they create folders). Never `mkdir`, heredocs, `sed -i`, `python`, `node -e`, `tee`.
    - Never `cd`: use repo-relative paths and `npm --prefix app ...`.
-   - Compact test result: `bash scripts/agent/run-tests.sh acceptance/req-<N>` (extra jest args allowed, e.g. `-t "AC-4"`).
+   - Compact test result: `bash scripts/agent/run-tests.sh acceptance/req-<N>` (extra jest args allowed, e.g. `-t "AC-4"`). Its output is already short: add no pipes, `2>&1`, `grep` or `head` (each is denied and wastes a turn).
+   - If failures look caused by the test itself (e.g. an async library call used without `await`), confirm it once with ONE small unit test of your own, then stop with `blocked`, naming the exact change the Test Designer must make. Do not spend more turns on it.
    - `Grep` does not search `node_modules` (git-ignored). To check an installed library's API use `bash scripts/agent/search-deps.sh <regex> <package>` or `Read` a known file in `app/node_modules/<package>/`.
    - Budget: aim to finish well within 60 turns; do not re-read files you already have.
 8. Review your own diff (`git diff` is allowed): remove debug code, dead code, unrelated changes.

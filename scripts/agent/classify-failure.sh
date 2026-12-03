@@ -116,13 +116,14 @@ def redact:
 | (prio | map(select(. as $c | $classes | index($c))) | first) as $found
 | ($rj.status // "") as $status
 | (($rj.blocked_reason // "") | tostring | redact) as $reason
-| (if $found != null then $found
+| (if $found != null and $status == "blocked" and ($found == "PERMISSION_DENIAL" or $found == "AGENT_ERROR") then "BLOCKED"
+   elif $found != null then $found
    elif $status == "blocked" then "BLOCKED"
    elif ($attempts | length) == 0 then "NO_LOG"
    else "NONE" end) as $class
 | (if $class == "BLOCKED" or $status == "blocked" then
      (if $reason | test("not in app/package|missing|not installed|cannot install|agents cannot install|npx expo install|add (the )?(package|dependency)"; "i") then "missing_dep"
-      elif $reason | test("can never pass|cannot pass|contradict|impossible|wrong assertion|leftover|test (seems|looks|is) wrong"; "i") then "test_defect"
+      elif $reason | test("can never pass|cannot pass|cannot pass as written|contradict|impossible|wrong assertion|leftover|test (seems|looks|is) wrong|test designer must|acceptance tests? (are|is) (wrong|defective)|without await"; "i") then "test_defect"
       else "" end)
    else "" end) as $hint
 | {
@@ -206,7 +207,7 @@ if (.class == "NONE") and ((.denied | length) == 0) then empty else
        elif .class == "BLOCKED" and .hint == "missing_dep" then
          "install the named package inside `app/` with `npx expo install <pkg>`, commit package.json and the lockfile, then re-run the Developer."
        elif .class == "BLOCKED" and .hint == "test_defect" then
-         "an acceptance test looks wrong; the Test Designer owns it (HARD-RULES 4). Re-run the Test Designer with the blocker text, then the Developer."
+         "an acceptance test looks wrong (see the agent text above); this is NOT a permission problem, ignore the denied commands. The Test Designer owns acceptance tests (HARD-RULES 4): either re-run it with the blocker text, or merge a human PR with the minimal test fix, then re-run the Developer."
        else
          "read the blocker above and answer it, then re-run."
        end)
