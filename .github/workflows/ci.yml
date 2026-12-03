@@ -52,10 +52,12 @@ jobs:
     needs: resolve
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      note: ${{ steps.cmp.outputs.note }}
     steps:
       # The app suite only says something about a pull request that can change the app. A pipeline-only
       # PR (.github, scripts, .claude, docs) must not be blocked by app tests that are red on the base
@@ -99,8 +101,76 @@ jobs:
         if: steps.scope.outputs.app == 'true'
         run: npm --prefix app run typecheck
       - name: Tests
+        id: tests
         if: steps.scope.outputs.app == 'true'
-        run: npm --prefix app run test
+        continue-on-error: true
+        run: npm --prefix app run test -- --json --outputFile="$RUNNER_TEMP/head-results.json"
+
+      # Baseline: if tests fail, a HUMAN pull request (dependency, pipeline, docs) is only blamed for
+      # failures that are NEW compared with its base branch. Reason: acceptance tests are written before
+      # their implementation, so the base can be red for reasons the PR cannot and should not fix, and
+      # a dependency PR that unblocks the Developer would otherwise deadlock on it.
+      # Agent branches (agent/*) get NO such excuse: their whole suite must be green.
+      - name: Does this failure need a baseline?
+        id: needbase
+        if: steps.tests.outcome == 'failure'
+        env:
+          BRANCH: ${{ needs.resolve.outputs.branch }}
+        run: |
+          case "$BRANCH" in
+            agent/*) echo "base=false" >> "$GITHUB_OUTPUT"; echo "Agent branch: no baseline excuse, the whole suite must pass." ;;
+            *) echo "base=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: actions/checkout@v4
+        if: steps.needbase.outputs.base == 'true'
+        with:
+          ref: ${{ needs.resolve.outputs.base }}
+          path: base
+          persist-credentials: false
+      - name: Install base dependencies
+        if: steps.needbase.outputs.base == 'true'
+        run: npm --prefix base/app ci
+      - name: Run tests on the base branch
+        if: steps.needbase.outputs.base == 'true'
+        continue-on-error: true
+        run: npm --prefix base/app run test -- --json --outputFile="$RUNNER_TEMP/base-results.json"
+      - name: Compare failures with the base branch
+        id: cmp
+        if: steps.tests.outcome == 'failure'
+        env:
+          BASE_NEEDED: ${{ steps.needbase.outputs.base }}
+        run: |
+          set +e
+          excused=false; note=""
+          # the comparison script comes from the BASE checkout (trusted), not from the pull request
+          if [ "$BASE_NEEDED" = "true" ] && [ -f base/scripts/ci/compare-test-failures.sh ]; then
+            out=$(bash base/scripts/ci/compare-test-failures.sh "$RUNNER_TEMP/head-results.json" "$RUNNER_TEMP/base-results.json")
+            rc=$?
+            printf '%s\n' "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+            sum=$(printf '%s\n' "$out" | grep '^SUMMARY' | tail -1)
+            if [ "$rc" -eq 0 ]; then
+              excused=true
+              n=$(printf '%s' "$sum" | sed -E 's/.*head=([0-9]+).*/\1/')
+              note="$n failing test(s), all also failing on the base branch, none new"
+            else
+              first=$(printf '%s\n' "$out" | grep '^  - ' | head -2 | sed 's/^  - //' | tr '\n' ';')
+              note="NEW failing test(s) vs base: ${first:-see job summary}"
+            fi
+          elif [ "$BASE_NEEDED" = "true" ]; then
+            echo "The base branch has no compare script yet: no baseline excuse." | tee -a "$GITHUB_STEP_SUMMARY"
+            note="no baseline available, see job summary"
+          else
+            c=$(jq '[.testResults[]?.assertionResults[]? | select(.status == "failed")] | length' "$RUNNER_TEMP/head-results.json" 2>/dev/null || echo "?")
+            note="agent branch: $c failing test(s); the whole suite must pass"
+            echo "$note" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "excused=$excused" >> "$GITHUB_OUTPUT"
+          echo "note=$note" >> "$GITHUB_OUTPUT"
+      - name: Fail when tests failed and the failures are not all already red on the base
+        if: steps.tests.outcome == 'failure' && steps.cmp.outputs.excused != 'true'
+        run: |
+          echo "::error::Tests failed and the failures are not (all) already failing on the base branch."
+          exit 1
 
   pipeline-scripts:
     needs: resolve
@@ -120,6 +190,8 @@ jobs:
         run: bash scripts/ci/test-classify-failure.sh
       - name: Guards self-test
         run: bash scripts/ci/test-guards.sh
+      - name: Baseline comparison self-test
+        run: bash scripts/ci/test-compare-failures.sh
 
   protected-paths:
     needs: resolve
@@ -215,6 +287,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ needs.resolve.outputs.sha }}
           R_CHECK: ${{ needs.check.result }}
+          NOTE_CHECK: ${{ needs.check.outputs.note }}
           R_SCRIPTS: ${{ needs.pipeline-scripts.result }}
           R_PATHS: ${{ needs.protected-paths.result }}
           R_GATES: ${{ needs.human-gates.result }}
@@ -224,9 +297,9 @@ jobs:
           post() {
             [ "$2" = "skipped" ] && return 0
             state=failure; [ "$2" = "success" ] && state=success
-            bash scripts/ci/set-status.sh "$SHA" "agentic/$1" "$state" "$1: $2"
+            bash scripts/ci/set-status.sh "$SHA" "agentic/$1" "$state" "$1: $2${3:+ ($3)}"
           }
-          post ci "$R_CHECK"
+          post ci "$R_CHECK" "$NOTE_CHECK"
           post scripts "$R_SCRIPTS"
           post protected-paths "$R_PATHS"
           post human-gates "$R_GATES"
