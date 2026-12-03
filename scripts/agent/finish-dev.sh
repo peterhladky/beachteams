@@ -59,6 +59,8 @@ body=$(mktemp)
   if [ "$deps" = true ]; then echo "- **Dependencies changed** - read the package.json / lockfile diff carefully"; fi
   if [ -n "$migs" ]; then echo "- **SQL migrations in this PR** (apply to Supabase only after merge, by you):"; printf '%s\n' "$migs" | sed 's/^/  - `/; s/$/`/'; fi
   echo
+  phone_prep_section "$branch"
+  echo
   echo "## Human gates"
   echo "- [ ] G3: I read the review and security comments and the traceability table"
   echo "- [ ] G3: I looked at the Files changed tab for surprises (dependencies, permissions, supabase/, auth)"
