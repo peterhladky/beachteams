@@ -194,6 +194,8 @@ jobs:
         run: bash scripts/ci/test-compare-failures.sh
       - name: Agent wrapper scripts self-test
         run: bash scripts/ci/test-agent-wrappers.sh
+      - name: Phone instructions self-test
+        run: bash scripts/ci/test-phone-section.sh
 
   protected-paths:
     needs: resolve
