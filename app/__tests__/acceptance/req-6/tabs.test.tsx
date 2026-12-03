@@ -159,7 +159,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
   it('AC-2: each tab item has its text label (and the tab bar is also shown on every other main screen)', async () => {
     await openApp();
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       expect(getAllTabs()).toHaveLength(4);
       for (const other of TABS) {
         expect(tabLabelText(other)).toBeTruthy();
@@ -170,7 +170,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
   it('AC-3: tapping "My Teams", "My replacements" or "My profile" opens that screen showing its name', async () => {
     await openApp();
     for (const name of ['My Teams', 'My replacements', 'My profile']) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       expect(titleOf(name)).toBeTruthy();
       expect(getTab(name).props.accessibilityState?.selected).toBe(true);
       // the Play calendar title is no longer shown as a screen title (only as a tab label)
@@ -183,16 +183,16 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
 
   it('AC-3: tapping "Play calendar" returns to the Play calendar screen', async () => {
     await openApp();
-    fireEvent.press(getTab('My profile'));
+    await fireEvent.press(getTab('My profile'));
     expect(titleOf('My profile')).toBeTruthy();
-    fireEvent.press(getTab('Play calendar'));
+    await fireEvent.press(getTab('Play calendar'));
     expect(titleOf('Play calendar')).toBeTruthy();
   });
 
   it('AC-4: the selected tab is yellow #FFD100, the others a different colour', async () => {
     await openApp();
     for (const selected of TABS) {
-      fireEvent.press(getTab(selected));
+      await fireEvent.press(getTab(selected));
       expect(colorOf(tabLabelText(selected), 'color')).toBe(YELLOW.toLowerCase());
       for (const other of TABS.filter((n) => n !== selected)) {
         const c = colorOf(tabLabelText(other), 'color');
@@ -210,7 +210,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
   it('AC-5: the screen background is white and the name text is dark', async () => {
     await openApp();
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       const title = titleOf(name);
       const color = colorOf(title, 'color') as string;
       expect(color).toMatch(/^#|^rgb/);
@@ -236,7 +236,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
   it('AC-5: no text other than the screen name and the tab labels is shown', async () => {
     await openApp();
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       const allowed = new Set<string>(TABS);
       // Icon glyphs are rendered as text by the icon font; they are not words and are ignored.
       const texts = screen
@@ -255,7 +255,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     const insets = { top: 24, bottom: 20, left: 12, right: 16 };
     await openApp({ frame: PORTRAIT.frame, insets });
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       const bar = StyleSheet.flatten(tabBarOf(name).props.style);
       expect(pad(bar, 'Bottom')).toBeGreaterThanOrEqual(insets.bottom);
       expect(pad(bar, 'Left')).toBeGreaterThanOrEqual(insets.left);
@@ -267,7 +267,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     const insets = { top: 24, bottom: 20, left: 12, right: 16 };
     await openApp({ frame: PORTRAIT.frame, insets });
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       const title = titleOf(name);
       expect(contentRespectsInset(title, 'top', insets.top)).toBe(true);
       expect(contentRespectsInset(title, 'left', insets.left)).toBe(true);
@@ -281,7 +281,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
       insets: { top: 24, bottom: 16, left: 0, right: 0 },
     });
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       expect(getAllTabs()).toHaveLength(4);
       expect(titleOf(name)).toBeTruthy();
     }
@@ -293,7 +293,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
       insets: { top: 0, bottom: 12, left: 44, right: 44 },
     });
     for (const name of TABS) {
-      fireEvent.press(getTab(name));
+      await fireEvent.press(getTab(name));
       expect(getAllTabs()).toHaveLength(4);
       expect(titleOf(name)).toBeTruthy();
     }
@@ -312,7 +312,7 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
   it('AC-8: only the selected tab item reports itself as selected', async () => {
     await openApp();
     for (const selected of TABS) {
-      fireEvent.press(getTab(selected));
+      await fireEvent.press(getTab(selected));
       for (const name of TABS) {
         const isSelected = getTab(name).props.accessibilityState?.selected === true;
         expect(isSelected).toBe(name === selected);

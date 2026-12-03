@@ -70,6 +70,19 @@ echo '{"status":"blocked","blocked_reason":"expo-asset is missing; a human must 
 out=$(bash "$SUT" --markdown --role developer --result "$work/r-reason.json" "$work/ok.json")
 has "blocked reason is shown" "$out" 'Agent said: expo-asset is missing'
 
+# 3e a deliberate blocker outranks incidental denials (the latest real case: test defect + one piped command)
+printf '%s' '{"status":"blocked","blocked_reason":"fireEvent.press is async; the Test Designer must add await to every press in tabs.test.tsx."}' > "$work/r-td.json"
+mklog "$work/td.json" '{"type":"result","subtype":"success","is_error":false,"num_turns":74,"permission_denials":[{"tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"bash scripts/agent/run-tests.sh a 2>&1 | grep -v x | head -50"}}]}'
+printf '80\n' > "$work/td.meta"
+json=$(bash "$SUT" --json --role developer --result "$work/r-td.json" "$work/td.json")
+eq "blocked + incidental denial is BLOCKED" "$(jq -r .class <<<"$json")" BLOCKED
+eq "test defect is recognised from the agent text" "$(jq -r .hint <<<"$json")" test_defect
+out=$(bash "$SUT" --markdown --role developer --result "$work/r-td.json" "$work/td.json")
+has "advice says it is not a permission problem" "$out" 'NOT a permission problem'
+# but a real turn-limit failure is not hidden by a blocked status
+json=$(bash "$SUT" --json --role developer --result "$work/r-td.json" "$work/over.json")
+eq "turn limit still wins over blocked" "$(jq -r .class <<<"$json")" TURN_LIMIT
+
 # 4 denial only visible as a tool_result error; command resolved from the tool_use
 TU='{"type":"assistant","message":{"content":[{"type":"tool_use","id":"u9","name":"Bash","input":{"command":"git rm app/__tests__/home.test.tsx"}}]}}'
 TR='{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"u9","is_error":true,"content":"This command requires approval"}]}}'
