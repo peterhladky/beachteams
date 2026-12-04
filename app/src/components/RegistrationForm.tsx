@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONSENT_TEXT } from '../constants/consent';
 import { theme } from '../constants/theme';
 import {
+  normalizePhone,
   validateRegistration,
   type RegistrationErrors,
   type RegistrationField,
@@ -49,7 +50,7 @@ export function RegistrationForm() {
       const result = await registerMember({
         username: username.trim(),
         email: email.trim(),
-        phone: phone.trim(),
+        phone: normalizePhone(phone),
         password,
       });
       if (result.ok) {

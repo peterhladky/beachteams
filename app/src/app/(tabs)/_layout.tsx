@@ -13,11 +13,12 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'my-profile', title: 'My profile', icon: 'person' },
 ];
 
-export const unstable_settings = { initialRouteName: 'index' };
+export const unstable_settings = { anchor: 'index' };
 
 export default function TabsLayout() {
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.yellow,

@@ -1,5 +1,3 @@
-import { getSupabase } from '../lib/supabase';
-
 export type RegistrationRequest = {
   username: string;
   email: string;
@@ -14,6 +12,9 @@ export type RegistrationResult =
 /** Creates the account. The password is only passed to Supabase Auth and never logged. */
 export async function registerMember(input: RegistrationRequest): Promise<RegistrationResult> {
   try {
+    // Loaded on first use: Expo Router loads every route file at startup, and the Supabase
+    // client (with AsyncStorage and the URL polyfill) must not be able to stop the app from opening.
+    const { getSupabase } = await import('../lib/supabase');
     const supabase = getSupabase();
 
     const check = await supabase.rpc('username_available', { name: input.username });
