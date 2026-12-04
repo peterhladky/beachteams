@@ -254,6 +254,8 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     for (const name of TABS) {
       await fireEvent.press(getTab(name));
       const allowed = new Set<string>(TABS);
+      // REQ-26 AC-8: My profile also has the "Log out" button. Allowed on that screen only.
+      if (name === 'My profile') allowed.add('Log out');
       // Icon glyphs are rendered as text by the icon font; they are not words and are ignored.
       const texts = screen
         .getAllByText(/./, { hidden: true })
