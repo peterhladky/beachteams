@@ -1,0 +1,20 @@
+/** All texts of the log-in / log-out feature in one place (for later translation). */
+export const authTexts = {
+  loginTitle: 'Log in',
+  emailLabel: 'E-mail',
+  passwordLabel: 'Password',
+  showPassword: 'Show password',
+  hidePassword: 'Hide password',
+  showShort: 'Show',
+  hideShort: 'Hide',
+  loginButton: 'Log in',
+  loggingIn: 'Logging in...',
+  registerLink: 'Register',
+  registerHint: 'No account yet?',
+  credentialsError: 'The combination of e-mail and password is not correct.',
+  networkError: 'Could not log in. Check your connection and try again.',
+  loadingSession: 'Loading...',
+  logoutButton: 'Log out',
+  logoutTitle: 'Log out?',
+  cancel: 'Cancel',
+} as const;
