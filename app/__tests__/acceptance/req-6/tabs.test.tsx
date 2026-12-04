@@ -2,6 +2,20 @@ import { Dimensions, StyleSheet } from 'react-native';
 import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import type { TestInstance } from 'test-renderer';
 
+// REQ-26 shows the tabs only to a logged-in member, so these tests start with a saved session.
+jest.mock('../../../src/lib/supabase', () => {
+  const session = { access_token: 'test-access-token', user: { id: 'user-1', email: 'member@example.com' } };
+  return {
+    getSupabase: () => ({
+      auth: {
+        getSession: async () => ({ data: { session }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+        signOut: async () => ({ error: null }),
+      },
+    }),
+  };
+});
+
 // Real route tree of the app (app/src/app), rendered by Expo Router's test renderer.
 const APP_DIR = './src/app';
 
@@ -123,6 +137,8 @@ function contentRespectsInset(title: TestInstance, side: 'top' | 'left' | 'right
 async function openApp(metrics: Metrics = PORTRAIT) {
   setWindow(metrics);
   await renderRouter(APP_DIR);
+  // The saved session is read asynchronously: wait until the tabs are there.
+  await screen.findByRole('tab', { name: 'Play calendar', hidden: true });
 }
 
 afterEach(() => {
@@ -238,6 +254,8 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     for (const name of TABS) {
       await fireEvent.press(getTab(name));
       const allowed = new Set<string>(TABS);
+      // REQ-26 AC-8: My profile also has the "Log out" button. Allowed on that screen only.
+      if (name === 'My profile') allowed.add('Log out');
       // Icon glyphs are rendered as text by the icon font; they are not words and are ignored.
       const texts = screen
         .getAllByText(/./, { hidden: true })
