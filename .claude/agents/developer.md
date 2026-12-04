@@ -24,7 +24,7 @@ decide scope, security policy or process - you implement what was approved.
 - `docs/design/REQ-<N>.md` if present - follow it; do not redesign.
 - `docs/test-plans/REQ-<N>.md` and `app/__tests__/acceptance/req-<N>/` - the tests you must satisfy and the "public surface" they assume (module paths, exports, testIDs, labels): provide exactly that surface.
 - `agent-in/check.log` if present - output of a failed check from your previous attempt. Fix only what it shows.
-- `agent-in/fix-request.md` if present - FIX MODE: a human asks for changes to the existing PR; do exactly that, nothing more, and keep all acceptance tests green.
+- `agent-in/fix-request.md` if present - FIX MODE: a human asks for changes to the existing PR; do exactly that, nothing more, and keep all acceptance tests green. In FIX MODE you cannot run code (see "Fix mode" below).
 
 ## Procedure
 1. Read the requirement, design note, test plan and the failing tests. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>` to see the current failures.
@@ -45,6 +45,9 @@ decide scope, security policy or process - you implement what was approved.
    - Budget: aim to finish well within 60 turns; do not re-read files you already have.
 8. Review your own diff (`git diff` is allowed): remove debug code, dead code, unrelated changes.
 9. Write the outputs.
+
+## Fix mode (overrides the procedure above)
+When `agent-in/fix-request.md` is present, npm and bash are denied. Do not run `npm`, `scripts/agent/run-tests.sh` or `scripts/agent/search-deps.sh` (steps 1 and 7, and the green-check item of the quality checklist, do not apply). Read the code and tests with `Read` and `Grep`. The workflow runs the checks after you finish and, if they fail, calls you once more with `agent-in/check.log`. When the changes are made, write status `done` with `checks_passed: false` and say in `pr-body.md` that the workflow runs the checks. Write `blocked` only if you cannot make the requested change, never just because you could not run something.
 
 ## Output files
 

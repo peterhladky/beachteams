@@ -97,32 +97,90 @@ jobs:
         if: steps.pr.outputs.ok == 'true'
         run: npm --prefix app ci
 
-      - name: Run Developer (fix mode)
+      # The agent cannot run code here: claude-code-action denies it on pull requests opened by a bot
+      # (restrict_untrusted_prs, deliberately left on). The workflow runs the checks and gives the agent one retry.
+      - name: Attempt 1 - Developer (fix mode)
         if: steps.pr.outputs.ok == 'true'
         uses: ./.github/actions/run-agent
         with:
           role: developer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run lint:*),Bash(npm --prefix app run typecheck:*),Bash(npm --prefix app run test:*),Bash(npm --prefix app run check:*),Bash(bash scripts/agent/run-tests.sh:*),Bash(bash scripts/agent/search-deps.sh:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
           max-turns: "40"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
-          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more, keep all acceptance tests green, and run the checks."
+          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more, and keep all acceptance tests green. You cannot run code in this mode (npm and bash are denied), so do not try: the workflow runs lint, typecheck and tests after you finish. When the changes are made, report status done with checks_passed false. Report blocked only if you cannot make the change."
 
-      - name: Apply delete list (validated)
+      - name: Apply delete list (validated, attempt 1)
         if: steps.pr.outputs.ok == 'true'
         run: bash scripts/agent/apply-deletes.sh agent-out/delete.txt
 
-      - name: Guards
+      - name: Guards (attempt 1)
+        id: r1
         if: steps.pr.outputs.ok == 'true'
         run: |
           set -euo pipefail
           bash scripts/ci/protected-paths.sh worktree .
           bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/migrations/)'
           test -z "$(git status --porcelain --untracked-files=all -- app/__tests__/acceptance)" || { echo "::error::acceptance tests were modified"; exit 1; }
+          echo "status=$(jq -r '.status // "missing"' agent-out/result.json 2>/dev/null || echo missing)" >> "$GITHUB_OUTPUT"
 
-      - name: Checks
-        id: check
-        if: steps.pr.outputs.ok == 'true'
+      - name: Checks (attempt 1)
+        id: check1
+        if: steps.r1.outputs.status == 'done'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npm --prefix app run check 2>&1 | tee agent-in/check.log
+
+      # The checks executed code from the branch. Do not start another agent if that changed the plumbing.
+      - name: Prepare attempt 2
+        if: steps.check1.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=all -- .github scripts)" || { echo "::error::the checks modified .github or scripts"; exit 1; }
+          rm -rf "$RUNNER_TEMP/agent-out-1"
+          mv agent-out "$RUNNER_TEMP/agent-out-1"
+          mkdir agent-out
+
+      - name: Attempt 2 - Developer (fix failing checks)
+        if: steps.check1.outcome == 'failure'
+        continue-on-error: true
+        uses: ./.github/actions/run-agent
+        with:
+          role: developer
+          oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
+          max-turns: "30"
+          model: ${{ vars.AGENT_MODEL || 'sonnet' }}
+          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more, and keep all acceptance tests green. You cannot run code in this mode (npm and bash are denied), so do not try: the workflow runs lint, typecheck and tests after you finish. When the changes are made, report status done with checks_passed false. Report blocked only if you cannot make the change. This is attempt 2 of 2: your earlier changes are in the working tree but the checks failed; the log is in agent-in/check.log. Fix only what the log shows. agent-out/pr-body.md must describe all changes made for this fix request."
+
+      # If attempt 2 crashed or gave up, still deliver attempt 1 (marked FAILED) instead of discarding the work.
+      - name: Keep the first report if attempt 2 produced none
+        if: steps.check1.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          status=$(jq -r '.status // "missing"' agent-out/result.json 2>/dev/null || echo missing)
+          if [ "$status" != "done" ]; then
+            cp "$RUNNER_TEMP"/agent-out-1/result.json agent-out/result.json
+            if [ -f "$RUNNER_TEMP/agent-out-1/pr-body.md" ]; then cp "$RUNNER_TEMP/agent-out-1/pr-body.md" agent-out/pr-body.md; fi
+            rm -f agent-out/delete.txt
+          fi
+
+      - name: Apply delete list (validated, attempt 2)
+        if: steps.check1.outcome == 'failure'
+        run: bash scripts/agent/apply-deletes.sh agent-out/delete.txt
+
+      - name: Guards (attempt 2)
+        if: steps.check1.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/protected-paths.sh worktree .
+          bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/migrations/)'
+          test -z "$(git status --porcelain --untracked-files=all -- app/__tests__/acceptance)" || { echo "::error::acceptance tests were modified"; exit 1; }
+
+      - name: Checks (attempt 2)
+        id: check2
+        if: steps.check1.outcome == 'failure'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -133,8 +191,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.branch }}
-          CHECK: ${{ steps.check.outcome }}
-        run: bash scripts/agent/finish-fix.sh "$PR" "$BRANCH" "$CHECK"
+          C1: ${{ steps.check1.outcome }}
+          C2: ${{ steps.check2.outcome }}
+        run: |
+          outcome=failure
+          if [ "$C1" = success ] || [ "$C2" = success ]; then outcome=success; fi
+          bash scripts/agent/finish-fix.sh "$PR" "$BRANCH" "$outcome"
 
       - name: Report failure
         if: failure() && steps.pr.outputs.ok == 'true'
