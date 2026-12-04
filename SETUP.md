@@ -84,7 +84,7 @@ Prefer pay-per-use API billing instead of your subscription? Create an Anthropic
    EXPO_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxx
    ```
-   (An older `.env` with `EXPO_PUBLIC_SUPABASE_ANON_KEY=` still works, but rename it.) These two values are public by design; they end up inside the app. After editing `.env`, restart Expo with `npx expo start -c`.
+   (The old name `EXPO_PUBLIC_SUPABASE_ANON_KEY` is no longer read; rename it in an older `.env`.) These two values are public by design; they end up inside the app. After editing `.env`, restart Expo with `npx expo start -c`.
 3. Install and run the app. `npm ci` prints a lot of output; see "Messages that look scary but are harmless" below.
    ```powershell
    cd app
