@@ -14,15 +14,15 @@ jest.mock('react-native-safe-area-context', () => {
 
 describe('RegistrationForm phone number', () => {
   it('sends the normalized phone number (no spaces or dashes) to sign-up', async () => {
-    render(<RegistrationForm />);
+    await render(<RegistrationForm />);
 
-    fireEvent.changeText(screen.getByLabelText('Username'), 'beachfan');
-    fireEvent.changeText(screen.getByLabelText('E-mail'), 'fan@example.com');
-    fireEvent.changeText(screen.getByLabelText('Phone number'), ' +421 905-123 456 ');
-    fireEvent.changeText(screen.getByLabelText('Password'), 'Sunny#Day1');
-    fireEvent.changeText(screen.getByLabelText('Repeat password'), 'Sunny#Day1');
-    fireEvent.press(screen.getByRole('checkbox'));
-    fireEvent.press(screen.getByRole('button', { name: 'Register' }));
+    await fireEvent.changeText(screen.getByLabelText('Username'), 'beachfan');
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'fan@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Phone number'), ' +421 905-123 456 ');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'Sunny#Day1');
+    await fireEvent.changeText(screen.getByLabelText('Repeat password'), 'Sunny#Day1');
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Register' }));
 
     await waitFor(() => expect(registerMember).toHaveBeenCalledTimes(1));
     expect(registerMember).toHaveBeenCalledWith(
