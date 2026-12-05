@@ -1,0 +1,81 @@
+import { useIsFocused, useRouter } from 'expo-router';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { teamTexts } from '../constants/teamTexts';
+import { theme } from '../constants/theme';
+import { useMyTeams } from '../hooks/useMyTeams';
+import { TeamListItem } from './TeamListItem';
+
+export function MyTeamsScreen() {
+  const router = useRouter();
+  // Tab screens stay mounted when you leave them; only the focused one renders its content.
+  const focused = useIsFocused();
+  const { state, retry } = useMyTeams();
+  if (!focused) return null;
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {teamTexts.myTeams}
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={teamTexts.addTeam}
+          onPress={() => router.push('/add-team')}
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>{teamTexts.addTeam}</Text>
+        </Pressable>
+
+        {state.status === 'loading' ? (
+          <ActivityIndicator accessibilityLabel={teamTexts.loading} color={theme.blue} />
+        ) : null}
+
+        {state.status === 'error' ? (
+          <View style={styles.block}>
+            <Text testID="teams-error" accessibilityRole="alert" style={styles.error}>
+              {teamTexts.loadError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={teamTexts.tryAgain}
+              onPress={retry}
+              style={styles.button}
+            >
+              <Text style={styles.buttonText}>{teamTexts.tryAgain}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {state.status === 'ready' && state.teams.length === 0 ? (
+          <Text testID="teams-empty" style={styles.body}>
+            {teamTexts.empty}
+          </Text>
+        ) : null}
+
+        {state.status === 'ready' ? state.teams.map((team) => <TeamListItem key={team.id} team={team} />) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.white },
+  content: { padding: 20, gap: 12 },
+  title: { fontSize: 24, fontWeight: '600', color: theme.text },
+  body: { fontSize: 16, color: theme.text },
+  block: { gap: 8 },
+  error: { fontSize: 16, color: '#B00020' },
+  button: {
+    backgroundColor: theme.blue,
+    borderRadius: 8,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  buttonText: { color: theme.white, fontSize: 16, fontWeight: '600' },
+});

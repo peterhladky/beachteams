@@ -27,6 +27,7 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={loggedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="add-team" />
       </Stack.Protected>
     </Stack>
   );
