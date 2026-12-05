@@ -1,7 +1,7 @@
 export const teamTexts = {
   myTeams: 'My Teams',
   addTeam: 'Add Team',
-  empty: 'You have no teams yet. Tap "Add Team" to create your first one.',
+  empty: 'The list is empty.',
   loadError: 'We could not load your teams. Check your connection and try again.',
   tryAgain: 'Try again',
   loading: 'Loading your teams',
