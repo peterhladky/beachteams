@@ -13,5 +13,9 @@ jq -r '
 ' agent-in/issue.json > agent-in/issue.md
 gh issue list --repo "$REPO" --label requirement --state all --limit 200 --json number,title,state,labels \
   | jq -r '.[] | "- #\(.number) [\(.state)] \(.title) (\([.labels[].name] | join(", ")))"' > agent-in/existing-requirements.md
+# Ideas that are not refined yet (e.g. draft follow-ups), so a split never lists the same work twice.
+gh issue list --repo "$REPO" --label idea --state open --limit 200 --json number,title,state,labels \
+  | jq -r --argjson n "$N" '.[] | select(.number != $n and ([.labels[].name] | index("requirement") | not))
+      | "- #\(.number) [\(.state)] \(.title) (not refined yet)"' >> agent-in/existing-requirements.md
 [ -s agent-in/existing-requirements.md ] || echo "(no requirements yet)" > agent-in/existing-requirements.md
 echo "Prepared agent-in/issue.md for #$N"

@@ -198,6 +198,8 @@ jobs:
         run: bash scripts/ci/test-find-release-pr.sh
       - name: Phone instructions self-test
         run: bash scripts/ci/test-phone-section.sh
+      - name: Requirements result self-test
+        run: bash scripts/ci/test-apply-re-result.sh
 
   protected-paths:
     needs: resolve

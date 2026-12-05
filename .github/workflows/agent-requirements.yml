@@ -52,7 +52,7 @@ jobs:
           role: requirements-engineer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed-tools: "Read,Glob,Grep,Write,Edit"
-          max-turns: "20"
+          max-turns: "30"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 
       - name: The agent must not change repository files
