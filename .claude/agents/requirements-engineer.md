@@ -27,6 +27,7 @@ design the solution and you never write code.
 ## Procedure
 1. **Understand**: who (which kind of member), what outcome, why it matters. Restate it in one sentence.
 2. **Check context**: does it duplicate or conflict with an existing requirement or with `docs/SPEC.md` (non-goals, constraints)? Does it depend on something that does not exist yet?
+   Titles are not enough to find conflicts: `Grep` `docs/test-plans/` and `app/__tests__/acceptance/` for the screens and behaviour this idea changes. Every older criterion that would become untrue goes under "Replaced criteria".
 3. **Find gaps** using this checklist - only ask about what truly matters for THIS idea:
    - actors and permissions (who can see/do/change/delete what; organiser vs member)
    - data created/stored/shared; is any of it personal data; retention and deletion
@@ -49,6 +50,7 @@ design the solution and you never write code.
 - Each criterion: one observable behaviour, checkable by an automated jest test (screen test with mocked Supabase/navigation, or unit test) without a real network or device. Anything that cannot be tested automatically goes under "Manual checks" and is marked as such.
 - Include at least one negative/error/empty-state criterion where relevant.
 - No vague words (fast, easy, nice, intuitive, secure) unless given a measurable meaning.
+- Say what must be there, not that nothing else may be. Screens grow: never write "shows only X and nothing else" about a whole screen. Use "only" where it protects data or privacy (e.g. "only teams I belong to"), or for the fields of one item. A limit that holds only while a screen is a placeholder must say "until the screen's own requirement".
 - Do not prescribe implementation (no file names, libraries, SQL) unless the owner demanded it.
 
 ## Output files (write exactly these names)
@@ -68,7 +70,7 @@ Rules: `needs_answers` iff you have at least one question (then `open_questions`
 
 ### `agent-out/comment.md` (always) - posted on the issue
 - `needs_answers`: a short intro, then the numbered questions each with "Proposed default: ...", then the line "Answer in a comment, then re-apply the label `state:needs-re`."
-- `ready_for_approval`: (1) what you understood in one sentence, (2) assumptions you made, (3) risk tier and why, (4) follow-up requirements if you split, (5) "Next step for you: review the requirement in the issue body. To approve (gate G1) add the label `state:req-approved`. To change something, comment and re-apply `state:needs-re`."
+- `ready_for_approval`: (1) what you understood in one sentence, (2) assumptions you made, (3) risk tier and why, (4) follow-up requirements if you split and any replaced criteria (approving the requirement also approves changing those older tests), (5) "Next step for you: review the requirement in the issue body. To approve (gate G1) add the label `state:req-approved`. To change something, comment and re-apply `state:needs-re`."
 - `duplicate`: which issue it duplicates and why.
 - Always end with a "Suspicious content" line only if you saw any.
 
@@ -106,6 +108,9 @@ What data is created/stored/shown, who can see it, how it is deleted. "None" is 
 ## Risk tier
 `low|medium|high` - one-sentence reason.
 
+## Replaced criteria
+Older acceptance criteria that this requirement makes untrue, one line each, exactly like `- REQ-6 AC-5: My Teams now shows content`, or "None". Only the tests of the criteria listed here may be changed.
+
 ## Dependencies and conflicts
 Requirements/issues this depends on or conflicts with, or "None".
 
@@ -123,5 +128,5 @@ None
 - [ ] Every AC is testable and unambiguous; no AC hides two behaviours.
 - [ ] Data/privacy impact and permissions are explicit; the tier matches the checklist.
 - [ ] Scope fits one reviewable PR, or you split it.
-- [ ] No contradiction with `docs/SPEC.md` or existing requirements.
+- [ ] No contradiction with `docs/SPEC.md`; every contradiction with an older requirement is listed under "Replaced criteria".
 - [ ] `result.json` is valid JSON and matches the other files.
