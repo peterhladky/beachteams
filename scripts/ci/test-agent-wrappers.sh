@@ -63,4 +63,7 @@ has "runs the app test script in CI mode" "$(cat "$w/args")" '--prefix app run t
 out=$(STUB_MODE=nojson rt); has "crash without json is reported with output" "$out" 'jest did not produce a result file'; has "crash output tail shown" "$out" 'boom: jest crashed'
 ls "$w"/agent-jest-* >/dev/null 2>&1 && bad "temp files are cleaned up" || ok "temp files are cleaned up"
 
-echo "$((n-fails))/$n passed"; [ "$fails" -eq 0 ]
+echo "$((n-fails))/$n passed"; [ "$fails" -eq 0 ] || exit 1
+
+# Blocked-work saving and replaced criteria (run from here so CI needs no new step).
+bash "$ROOT/scripts/ci/test-finish.sh"

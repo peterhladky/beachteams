@@ -251,11 +251,10 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
 
   it('AC-5: no text other than the screen name and the tab labels is shown', async () => {
     await openApp();
-    for (const name of TABS) {
+    // Only screens that are still placeholders. A screen with real content is covered by its own requirement.
+    for (const name of ['Play calendar', 'My replacements']) {
       await fireEvent.press(getTab(name));
       const allowed = new Set<string>(TABS);
-      // REQ-26 AC-8: My profile also has the "Log out" button. Allowed on that screen only.
-      if (name === 'My profile') allowed.add('Log out');
       // Icon glyphs are rendered as text by the icon font; they are not words and are ignored.
       const texts = screen
         .getAllByText(/./, { hidden: true })

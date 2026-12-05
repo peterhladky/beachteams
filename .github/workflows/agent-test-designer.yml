@@ -49,6 +49,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/agent/prepare-issue.sh "$N"
 
+      # Computed before the agent runs and kept as a step output, so the agent cannot widen it.
+      - name: Older criteria the owner approved to be changed
+        id: replaced
+        env:
+          APPROVER: ${{ vars.APPROVER || github.repository_owner }}
+        run: |
+          set -euo pipefail
+          bash scripts/agent/replaced-criteria.sh "$N" "$APPROVER" agent-in/issue.json > agent-in/replaced-criteria.md
+          reqs=$(sed -E 's/^REQ-([0-9]+).*/\1/' agent-in/replaced-criteria.md | sort -un | paste -sd'|' -)
+          echo "reqs=$reqs" >> "$GITHUB_OUTPUT"
+          [ -s agent-in/replaced-criteria.md ] || echo "(none: do not change any older acceptance test)" > agent-in/replaced-criteria.md
+          cat agent-in/replaced-criteria.md
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -68,7 +81,9 @@ jobs:
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 
       - name: Only acceptance tests, helpers and the test plan may change
-        run: bash scripts/ci/assert-only-changed.sh "^(app/__tests__/(acceptance/req-${N}/|helpers/)|docs/test-plans/REQ-${N}\.md$)"
+        env:
+          REPLACED: ${{ steps.replaced.outputs.reqs }}
+        run: bash scripts/ci/assert-only-changed.sh "$(bash scripts/agent/replaced-criteria.sh --guard-regex "$N" "$REPLACED")"
 
       - name: Apply result (push tests, start Developer)
         env:

@@ -8,15 +8,68 @@ need_file "$R"
 jq -e . "$R" >/dev/null || die "result.json is not valid JSON"
 status=$(jget "$R" '.status')
 
+branch_has_implementation() {
+  local files
+  files=$(git diff --name-only "origin/$BASE_BRANCH...HEAD") || return 1
+  grep -qE "$IMPL_PATHS" <<<"$files"
+}
+open_pr_number() { gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq '.[0].number // empty'; }
+
+# A blocked run must never lose the code. Pushes it and opens (or updates) a draft PR marked BLOCKED.
+# Sets saved: none (no code), branch (pushed, no PR), pr (pushed, draft PR #$pr), failed.
+# Runs inside a condition, where "set -e" is off: every step checks its own result.
+save_blocked_work() {
+  local body title
+  saved=failed; pr=""
+  bash scripts/agent/commit-push.sh "$branch" "wip: REQ-$N unfinished (Developer blocked)" --push-head || return 1
+  if ! branch_has_implementation; then saved=none; return 0; fi
+  saved=branch
+  title="BLOCKED: $(issue_title "$N")" || return 1
+  body=$(mktemp)
+  {
+    echo "**Unfinished: the Developer stopped as blocked.** Do not merge, and do not apply any SQL migration from it."
+    echo
+    echo "## Why it is blocked"
+    jq -r '.blocked_reason // "(no reason given)"' "$R" | sed -E 's/^## [Hh]uman gates/## (agent text) Human gates/'
+    echo
+    echo "## What to do"
+    echo "Resolve the reason above, then run Actions > agent-developer > Run workflow (issue number $N). It continues from this code. Do not use /fix on this PR."
+    echo
+    echo "Refs #$N"
+    echo
+    echo "## Human gates"
+    echo "- [ ] Not ready: the Developer is blocked"
+  } > "$body"
+  pr=$(open_pr_number) || return 1
+  if [ -n "$pr" ]; then
+    gh api -X PATCH "repos/$REPO/pulls/$pr" -f "title=$title" -F "body=@$body" >/dev/null || return 1
+    gh pr ready "$pr" --repo "$REPO" --undo >/dev/null 2>&1 || true
+  else
+    gh pr create --repo "$REPO" --base "$BASE_BRANCH" --head "$branch" --title "$title" --body-file "$body" --draft >/dev/null || return 1
+    pr=$(open_pr_number) || return 1
+    [ -n "$pr" ] || return 1
+  fi
+  saved=pr
+}
+
 if [ "$status" = "blocked" ]; then
+  save_blocked_work || echo "::warning::could not save all of the blocked work"
   msg=$(mktemp)
   {
-    echo "The Developer agent stopped and needs a human decision."
+    echo "The Developer agent stopped and needs a human decision. **This requirement is not finished.**"
+    echo
+    case "$saved" in
+      pr) echo "The unfinished code is saved in draft PR #$pr (branch \`$branch\`). Do not merge it or apply its migrations yet." ;;
+      branch) echo "The unfinished code is saved on branch \`$branch\`, but the draft PR could not be created or updated." ;;
+      none) echo "No application code had been written, so there was nothing to save." ;;
+      *) echo "WARNING: the code of this run could not be saved. See the workflow run." ;;
+    esac
     echo
     jq -r '.blocked_reason // "(no reason given)"' "$R"
-    if [ -s agent-out/pr-body.md ]; then echo; echo "---"; cat agent-out/pr-body.md; fi
+    if [ -s agent-out/pr-body.md ]; then echo; echo "---"; echo "Notes from the agent (not verified by the pipeline):"; echo; cat agent-out/pr-body.md; fi
     echo
     echo "When resolved, run the Developer again: Actions > agent-developer > Run workflow (issue number $N)."
+    echo "If instead a test has to change, post your answer here, then remove and re-add the label that starts the Test Designer (\`state:design-approved\`, or \`state:req-approved\` for low risk)."
   } > "$msg"
   failure_report_append "$msg"
   label_add "$N" "state:needs-human"
@@ -27,10 +80,11 @@ fi
 [ "$status" = "done" ] || die "unknown status '$status'"
 
 before=$(git rev-parse HEAD)
-bash scripts/agent/commit-push.sh "$branch" "feat: implement REQ-$N" 
+bash scripts/agent/commit-push.sh "$branch" "feat: implement REQ-$N" --push-head
 after=$(git rev-parse HEAD)
-if [ "$before" = "$after" ]; then
-  needs_human "$N" "The Developer finished without changing any file. Nothing was pushed."
+# No new commit is fine when the branch already holds the code (saved by an earlier blocked run).
+if [ "$before" = "$after" ] && ! branch_has_implementation; then
+  needs_human "$N" "The Developer finished without writing any application code."
   exit 0
 fi
 
@@ -38,6 +92,8 @@ title=$(issue_title "$N")
 risk=$(risk_of "$N")
 changed=$(git diff --name-only "origin/$BASE_BRANCH...HEAD")
 deps=false; migs=""
+# Acceptance tests that already existed on the base branch and were changed or removed on this one.
+older=$(git diff --name-only --no-renames --diff-filter=MD "origin/$BASE_BRANCH...HEAD" -- app/__tests__/acceptance)
 printf '%s\n' "$changed" | grep -qE '^app/package(-lock)?\.json$' && deps=true
 migs=$(printf '%s\n' "$changed" | grep -E '^supabase/migrations/.*\.sql$' || true)
 
@@ -58,6 +114,7 @@ body=$(mktemp)
   echo "- Branch: \`$branch\`"
   if [ "$deps" = true ]; then echo "- **Dependencies changed** - read the package.json / lockfile diff carefully"; fi
   if [ -n "$migs" ]; then echo "- **SQL migrations in this PR** (apply to Supabase only after merge, by you):"; printf '%s\n' "$migs" | sed 's/^/  - `/; s/$/`/'; fi
+  if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (allowed only for the criteria listed as replaced in #$N):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
   echo
   phone_prep_section "$branch"
   echo
@@ -66,14 +123,19 @@ body=$(mktemp)
   echo "- [ ] G3: I looked at the Files changed tab for surprises (dependencies, permissions, supabase/, auth)"
   echo "- [ ] G4: I tested the acceptance criteria on a real phone (branch \`$branch\`)"
   echo "- [ ] G4: Any SQL migration was reviewed by me and will be applied by me after merge"
+  if [ -n "$older" ]; then echo "- [ ] G3: I read the changes to older acceptance tests and accept them"; fi
 } > "$body"
 
 draft=()
 [ "$CHECK" = success ] || draft=(--draft)
-existing=$(gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq '.[0].number // empty')
+existing=$(open_pr_number)
 if [ -n "$existing" ]; then
   pr="$existing"
-  gh api -X PATCH "repos/$REPO/pulls/$pr" -F "body=@$body" >/dev/null
+  gh api -X PATCH "repos/$REPO/pulls/$pr" -f "title=$title" -F "body=@$body" >/dev/null
+  if [ "$CHECK" = success ]; then
+    gh pr ready "$pr" --repo "$REPO" >/dev/null 2>&1 \
+      || comment_text "$pr" "This pull request is finished but still a draft. Click **Ready for review** before merging."
+  fi
 else
   gh pr create --repo "$REPO" --base "$BASE_BRANCH" --head "$branch" --title "$title" --body-file "$body" "${draft[@]}" >/dev/null
   pr=$(gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq '.[0].number')

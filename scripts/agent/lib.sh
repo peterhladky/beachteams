@@ -6,6 +6,8 @@ set -euo pipefail
 : "${REPO:?REPO is required (owner/name)}"
 BASE_BRANCH="${BASE_BRANCH:-main}"
 RUN_URL="${RUN_URL:-}"
+# Paths that count as implementation work: a branch that has any of them must not be thrown away.
+IMPL_PATHS='^(app/(src|assets|__tests__/unit)/|app/app\.json$|supabase/migrations/)'
 
 die() { echo "::error::$*" >&2; exit 1; }
 need_file() { [ -s "$1" ] || die "expected agent output '$1' is missing or empty"; }
