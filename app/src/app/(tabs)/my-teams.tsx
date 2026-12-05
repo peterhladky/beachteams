@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '../../components/PlaceholderScreen';
+import { MyTeamsScreen } from '../../components/MyTeamsScreen';
 
-export default function MyTeamsScreen() {
-  return <PlaceholderScreen title="My Teams" />;
+export default function MyTeamsRoute() {
+  return <MyTeamsScreen />;
 }
