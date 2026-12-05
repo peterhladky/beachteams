@@ -127,6 +127,8 @@ export function RegistrationForm() {
             style={styles.input}
             value={email}
             onChangeText={setEmail}
+            autoComplete="email"
+            textContentType="emailAddress"
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
@@ -149,6 +151,8 @@ export function RegistrationForm() {
             style={styles.input}
             value={password}
             onChangeText={setPassword}
+            autoComplete="new-password"
+            textContentType="newPassword"
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
@@ -161,6 +165,8 @@ export function RegistrationForm() {
             style={styles.input}
             value={repeatPassword}
             onChangeText={setRepeatPassword}
+            autoComplete="new-password"
+            textContentType="newPassword"
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
