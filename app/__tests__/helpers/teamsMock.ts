@@ -1,0 +1,197 @@
+/**
+ * Test-only fakes for REQ-33 (create a team, My Teams list). No network, deterministic.
+ *
+ * - `backend.client` is what `getSupabase()` must return: `{ auth, rpc, from }`.
+ *   It behaves like the database described in docs/design/REQ-33.md:
+ *     * `rpc('create_team', args)` inserts a team whose owner is the logged-in user (never taken from args)
+ *       and one `team_members` row for that user.
+ *     * `from('teams').select(...).eq(col, value).order(col, { ascending })` is awaited like supabase-js.
+ *       Row Level Security is emulated: only teams the logged-in user belongs to are ever returned.
+ *       `eq` and `order` are applied only when the code asks for them.
+ * - `pickerModule()` replaces `@react-native-community/datetimepicker`.
+ */
+import { createElement } from 'react';
+import { Pressable, Text } from 'react-native';
+
+import { createAuthMock, FAKE_SESSION } from './authMock';
+
+export const ME = FAKE_SESSION.user.id;
+export const SOMEONE_ELSE = 'user-2';
+
+export type TeamRecord = {
+  id: string;
+  owner_id: string;
+  member_ids: string[];
+  season: 'winter' | 'summer';
+  year: number;
+  place: string;
+  court: string;
+  weekday: number; // 1 = Monday
+  start_time: string; // Postgres `time` comes back as HH:MM:SS
+  end_time: string;
+  active: boolean;
+  created_at: string;
+};
+
+type Failure = false | 'reject' | 'error';
+type Result = { data: unknown; error: { message: string; code?: string } | null };
+
+export type CreateTeamArgs = Record<string, unknown>;
+
+export function createTeamsBackend() {
+  const auth = createAuthMock(FAKE_SESSION);
+  const state = {
+    teams: [] as TeamRecord[],
+    listFails: false as Failure,
+    saveFails: false as Failure,
+    created: 0,
+  };
+
+  const rpc = jest.fn(async (name: string, args: CreateTeamArgs): Promise<Result> => {
+    if (name !== 'create_team') return { data: null, error: { message: `unknown function ${name}` } };
+    if (state.saveFails === 'reject') throw new TypeError('Network request failed');
+    if (state.saveFails === 'error') {
+      return { data: null, error: { message: 'internal: boom-secret-detail', code: 'XX000' } };
+    }
+    state.created += 1;
+    const id = `new-team-${state.created}`;
+    state.teams.push({
+      id,
+      owner_id: ME, // taken from the session, like auth.uid() on the server
+      member_ids: [ME],
+      season: args.p_season as 'winter' | 'summer',
+      year: Number(args.p_year),
+      place: String(args.p_place),
+      court: String(args.p_court),
+      weekday: Number(args.p_weekday),
+      start_time: String(args.p_start_time),
+      end_time: String(args.p_end_time),
+      active: true,
+      created_at: new Date(Date.UTC(2026, 11, 1, 0, state.created)).toISOString(),
+    });
+    return { data: id, error: null };
+  });
+
+  const from = jest.fn((table: string) => {
+    const filters: [string, unknown][] = [];
+    let order: { column: string; ascending: boolean } | null = null;
+    const builder = {
+      select: () => builder,
+      eq: (column: string, value: unknown) => {
+        filters.push([column, value]);
+        return builder;
+      },
+      order: (column: string, options?: { ascending?: boolean }) => {
+        order = { column, ascending: options?.ascending ?? true };
+        return builder;
+      },
+      limit: () => builder,
+      then: (resolve: (r: Result) => unknown, reject?: (e: unknown) => unknown) => {
+        const run = async (): Promise<Result> => {
+          if (table !== 'teams') return { data: null, error: { message: `unknown table ${table}` } };
+          if (state.listFails === 'reject') throw new TypeError('Network request failed');
+          if (state.listFails === 'error') return { data: null, error: { message: 'internal: list-secret-detail' } };
+          let rows = state.teams.filter((t) => t.member_ids.includes(ME)); // RLS
+          for (const [column, value] of filters) {
+            rows = rows.filter((t) => (t as unknown as Record<string, unknown>)[column] === value);
+          }
+          if (order) {
+            const { column, ascending } = order;
+            rows = [...rows].sort((a, b) => {
+              const av = String((a as unknown as Record<string, unknown>)[column]);
+              const bv = String((b as unknown as Record<string, unknown>)[column]);
+              return ascending ? av.localeCompare(bv) : bv.localeCompare(av);
+            });
+          }
+          return {
+            data: rows.map((t) => ({
+              id: t.id,
+              season: t.season,
+              year: t.year,
+              place: t.place,
+              court: t.court,
+              weekday: t.weekday,
+              start_time: t.start_time,
+              end_time: t.end_time,
+              team_members: [{ count: t.member_ids.length }],
+            })),
+            error: null,
+          };
+        };
+        return run().then(resolve, reject);
+      },
+    };
+    return builder;
+  });
+
+  return {
+    auth,
+    state,
+    rpc,
+    from,
+    client: { auth, rpc, from },
+    reset() {
+      state.teams = [];
+      state.listFails = false;
+      state.saveFails = false;
+      state.created = 0;
+      auth.__setSession(FAKE_SESSION);
+      rpc.mockClear();
+      from.mockClear();
+    },
+    seed(...teams: TeamRecord[]) {
+      state.teams.push(...teams);
+    },
+  };
+}
+
+export const backend = createTeamsBackend();
+
+export function team(overrides: Partial<TeamRecord> & Pick<TeamRecord, 'id' | 'place' | 'court'>): TeamRecord {
+  return {
+    owner_id: ME,
+    member_ids: [ME],
+    season: 'summer',
+    year: 2026,
+    weekday: 1,
+    start_time: '18:00:00',
+    end_time: '19:30:00',
+    active: true,
+    created_at: '2026-03-01T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** Value the fake picker reports when its "Confirm picker" button is pressed. */
+export const pickerControl: { next: Date } = { next: new Date(2026, 0, 15, 12, 0) };
+
+type PickerProps = {
+  mode?: string;
+  onChange?: (event: { type: string; nativeEvent: { timestamp: number } }, date?: Date) => void;
+};
+
+function FakePicker({ onChange }: PickerProps) {
+  return createElement(
+    Pressable,
+    {
+      accessibilityRole: 'button',
+      accessibilityLabel: 'Confirm picker',
+      onPress: () =>
+        onChange?.({ type: 'set', nativeEvent: { timestamp: pickerControl.next.getTime() } }, pickerControl.next),
+    },
+    createElement(Text, null, 'Confirm picker'),
+  );
+}
+
+export function pickerModule() {
+  return {
+    __esModule: true,
+    default: FakePicker,
+    DateTimePickerAndroid: {
+      // Used instead of the component when the app opens the native Android dialog.
+      open: ({ onChange }: PickerProps) =>
+        onChange?.({ type: 'set', nativeEvent: { timestamp: pickerControl.next.getTime() } }, pickerControl.next),
+      dismiss: () => Promise.resolve(true),
+    },
+  };
+}
