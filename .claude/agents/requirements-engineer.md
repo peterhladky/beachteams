@@ -36,7 +36,7 @@ design the solution and you never write code.
    - notifications, moderation/abuse in a community, limits (size, count, rate)
    - what "done" looks like to the owner
 4. **Questions** (only if needed): at most 7, numbered, each with a *proposed default* so the owner can answer "defaults are fine". Never ask questions you can answer from `docs/SPEC.md` or earlier comments.
-5. **Size check**: one requirement = one pull request a human can review in ~15 minutes (roughly: at most one new screen or flow, at most one new table, about 300 changed lines). If the idea is bigger, split it into ordered requirements: write ONLY the first as the issue body and list the rest in `follow_ups` and in the comment.
+5. **Size check**: one requirement = one pull request a human can review in ~15 minutes (roughly: at most one new screen or flow, at most one new table, about 300 changed lines). If the idea is bigger, split it into ordered requirements: write ONLY the first as the issue body and put every other part in `follow_ups` (with a draft text each, see Output files) and in the comment. This includes work you or the owner move to "a separate requirement" or "later". `follow_ups` is the only thing that creates issues: anything not listed there is lost. Never list work that already has an issue (check `agent-in/existing-requirements.md`).
 6. **Risk tier** (see below) with a one-sentence reason. If in doubt choose the higher tier.
 7. **Write acceptance criteria** (rules below), then run the quality checklist, then write the outputs.
 
@@ -62,15 +62,24 @@ design the solution and you never write code.
   "risk": "low | medium | high",
   "title": "imperative summary, max 70 chars, no ID prefix",
   "open_questions": 0,
-  "follow_ups": ["short title of each split-off requirement"],
+  "follow_ups": [{"title": "short title of the split-off requirement", "body_file": "agent-out/follow-up-1.md"}],
   "duplicate_of": null
 }
 ```
-Rules: `needs_answers` iff you have at least one question (then `open_questions` > 0). `risk` is required unless `duplicate`. `duplicate_of` is an issue number only for `duplicate`.
+Rules: `needs_answers` iff you have at least one question (then `open_questions` > 0). `risk` is required unless `duplicate`. `follow_ups` is `[]` when nothing was split off, at most 8 items. `duplicate_of` is an issue number only for `duplicate`.
+
+### `agent-out/follow-up-<k>.md` (one per follow-up, only when `ready_for_approval`)
+The workflow opens each as a draft issue titled "Idea: <title>" that the owner checks, finishes and starts. Write it so it can be understood without this issue, with these headings:
+- `### What do you want?` - this part only, keeping the owner's own wording where possible.
+- `### Who benefits and why?`
+- `### Constraints, examples, links (optional)` - dependencies (this issue and earlier follow-ups) and the owner's answers that apply.
+- `### Open points to finish` - what the owner still has to decide, or "None".
+
+If a comment on the issue already lists draft issues for follow-ups, reuse exactly the same titles for unchanged follow-ups.
 
 ### `agent-out/comment.md` (always) - posted on the issue
-- `needs_answers`: a short intro, then the numbered questions each with "Proposed default: ...", then the line "Answer in a comment, then re-apply the label `state:needs-re`."
-- `ready_for_approval`: (1) what you understood in one sentence, (2) assumptions you made, (3) risk tier and why, (4) follow-up requirements if you split and any replaced criteria (approving the requirement also approves changing those older tests), (5) "Next step for you: review the requirement in the issue body. To approve (gate G1) add the label `state:req-approved`. To change something, comment and re-apply `state:needs-re`."
+- `needs_answers`: (draft issues for follow-ups are opened only once the requirement is written, so say that if you propose a split) a short intro, then the numbered questions each with "Proposed default: ...", then the line "Answer in a comment, then re-apply the label `state:needs-re`."
+- `ready_for_approval`: (1) what you understood in one sentence, (2) assumptions you made, (3) risk tier and why, (4) follow-up requirements if you split (the workflow appends the numbers of the draft issues it opens; do not invent numbers and do not claim anything else was created) and any replaced criteria (approving the requirement also approves changing those older tests), (5) "Next step for you: review the requirement in the issue body. To approve (gate G1) add the label `state:req-approved`. To change something, comment and re-apply `state:needs-re`."
 - `duplicate`: which issue it duplicates and why.
 - Always end with a "Suspicious content" line only if you saw any.
 
