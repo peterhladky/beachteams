@@ -1,0 +1,57 @@
+import { WEEKDAYS } from '../constants/teamTexts';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "S/26" or "W/25". */
+export function formatSeason(season: string, year: number): string {
+  return `${season === 'winter' ? 'W' : 'S'}/${pad(year % 100)}`;
+}
+
+export function formatPlaceCourt(place: string, court: string): string {
+  return `${place}/${court}`;
+}
+
+/** 1 = Monday ... 7 = Sunday -> "Mon" ... "Sun". */
+export function formatWeekday(weekday: number): string {
+  return WEEKDAYS.find((d) => d.value === weekday)?.short ?? '';
+}
+
+/** "18:00:00" -> "18:00". */
+export function formatTime(time: string): string {
+  return time.slice(0, 5);
+}
+
+export function formatTimeRange(start: string, end: string): string {
+  return `${formatTime(start)} - ${formatTime(end)}`;
+}
+
+export function formatPlayers(count: number): string {
+  return `${count} ${count === 1 ? 'player' : 'players'}`;
+}
+
+/** Local time of a Date as "HH:MM". */
+export function timeFromDate(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Local date of a Date as "YYYY-MM-DD" (no UTC conversion). */
+export function dateFromDate(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** "HH:MM" -> Date today at that local time (picker start value). */
+export function dateFromTime(time: string | null): Date {
+  const date = new Date();
+  if (time) {
+    const [h, m] = time.split(':').map(Number);
+    date.setHours(h, m, 0, 0);
+  }
+  return date;
+}
+
+/** "YYYY-MM-DD" -> local Date at noon (picker start value). */
+export function dateFromIso(iso: string | null): Date {
+  if (!iso) return new Date();
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0, 0);
+}
