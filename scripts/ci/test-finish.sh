@@ -32,6 +32,18 @@ bash "$RC" 33 owner "$w/other.json" > "$w/rc2"
 hasnt "the body of an outsider's issue is ignored" "$w/rc2" 'REQ-6'
 has "the approver's comment still counts there" "$w/rc2" 'REQ-26'
 
+# several criteria on one line (REQ-41 had "REQ-33 AC-5 / REQ-40 AC-5"): every requirement counts
+cat > "$w/multi.json" <<'J'
+{"author":{"login":"owner"},
+ "body":"## Replaced criteria\n- REQ-39 AC-7: only usernames (see REQ-12 AC-1)\n- REQ-33 AC-5 / REQ-40 AC-5: create-team call\n- REQ-6 AC-1, REQ-7 AC-2 and REQ-8 AC-3 - tabs\n- REQ-41 AC-1 & REQ-9 AC-1: itself and one more\n",
+ "comments":[]}
+J
+bash "$RC" 41 owner "$w/multi.json" > "$w/rc3"
+check "a line naming several criteria is split into one line each" \
+  test "$(cat "$w/rc3")" = "$(printf 'REQ-39 AC-7: only usernames (see REQ-12 AC-1)\nREQ-33 AC-5: create-team call\nREQ-40 AC-5: create-team call\nREQ-6 AC-1 - tabs\nREQ-7 AC-2 - tabs\nREQ-8 AC-3 - tabs\nREQ-9 AC-1: itself and one more')"
+check "all requirements of such lines reach the guard list" \
+  test "$(sed -E 's/^REQ-([0-9]+).*/\1/' "$w/rc3" | sort -un | paste -sd'|' -)" = "6|7|8|9|33|39|40"
+
 repo="$w/guard"; mkdir -p "$repo" && cd "$repo" && git init -q .
 mkdir -p app/__tests__/acceptance/req-6 app/__tests__/acceptance/req-66 && echo a > app/__tests__/acceptance/req-6/a.test.tsx
 check "guard allows a listed older test" bash "$GUARD" "$(bash "$RC" --guard-regex 33 '6|26')"
