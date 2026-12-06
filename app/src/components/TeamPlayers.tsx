@@ -37,6 +37,24 @@ export function TeamPlayers({ state, onRetry }: { state: PlayersState; onRetry: 
   return (
     <View style={styles.box}>
       {state.players.map((player, index) => {
+        if (player.isExternal) {
+          const marker = teamTexts.external.marker;
+          return (
+            <View key={`${index}-${player.username}`} style={styles.externalRow}>
+              <Text
+                accessibilityLabel={
+                  player.contact
+                    ? `${player.username}, ${marker}, ${player.contact}`
+                    : `${player.username}, ${marker}`
+                }
+                style={styles.player}
+              >
+                {`${player.username} (${marker})`}
+              </Text>
+              {player.contact ? <Text style={styles.contact}>{player.contact}</Text> : null}
+            </View>
+          );
+        }
         const text = player.isOwner ? `${player.username} (${teamTexts.players.owner})` : player.username;
         return (
           <Text
@@ -55,6 +73,8 @@ export function TeamPlayers({ state, onRetry }: { state: PlayersState; onRetry: 
 const styles = StyleSheet.create({
   box: { gap: 6, paddingTop: 8, paddingLeft: 12 },
   player: { fontSize: 16, fontWeight: '400', color: theme.text },
+  externalRow: { gap: 2 },
+  contact: { fontSize: 14, color: theme.text },
   owner: { fontSize: 16, fontWeight: 'bold', color: theme.text },
   error: { fontSize: 16, color: '#B00020' },
   button: {
