@@ -15,8 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SEASONS, teamTexts, WEEKDAYS } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
 import { validateTeam, type TeamErrors, type TeamField, type TeamFormValues } from '../lib/teamValidation';
-import { createTeam } from '../services/teams';
+import { createTeam, type Member } from '../services/teams';
 import { DateTimeField } from './DateTimeField';
+import { MemberPicker } from './MemberPicker';
 
 type PickerField = 'startTime' | 'endTime' | 'seasonStart' | 'seasonEnd';
 
@@ -35,6 +36,7 @@ export function TeamForm() {
     totalCharge: '',
     chargePerPerson: '',
   });
+  const [members, setMembers] = useState<Member[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [openPicker, setOpenPicker] = useState<PickerField | null>(null);
   const [saveError, setSaveError] = useState(false);
@@ -58,7 +60,10 @@ export function TeamForm() {
     busy.current = true;
     setSaving(true);
     try {
-      const result = await createTeam(values);
+      const result = await createTeam(
+        values,
+        members.map((m) => m.id),
+      );
       if (result.ok) router.back();
       else setSaveError(true);
     } finally {
@@ -182,6 +187,14 @@ export function TeamForm() {
             keyboardType="decimal-pad"
           />
           {fieldError('chargePerPerson')}
+
+          <MemberPicker
+            members={members}
+            onAdd={(member) =>
+              setMembers((current) => (current.some((m) => m.id === member.id) ? current : [...current, member]))
+            }
+            onRemove={(id) => setMembers((current) => current.filter((m) => m.id !== id))}
+          />
 
           {saveError ? (
             <Text testID="save-error" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
