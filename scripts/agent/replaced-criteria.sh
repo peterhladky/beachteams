@@ -29,4 +29,19 @@ N="${1:?issue number}"; approver="${2:?approver login}"; json="${3:?issue.json}"
   jq -r --arg a "$approver" '.comments[]? | select(.author.login == $a) | .body // ""' "$json" \
     | tr -d '\r' \
     | sed -nE 's/^[[:space:]]*(-[[:space:]]*)?`?Replaces:[[:space:]]*(REQ-[0-9]+[[:space:]]+AC-[0-9]+[^`]*)`?[[:space:]]*$/\2/p'
-} | awk -v own="REQ-$N" '$1 != own && !seen[$0]++'
+} | awk '
+  # A line may name several criteria, e.g. "REQ-33 AC-5 / REQ-40 AC-5: text". Split it into one
+  # "REQ-M AC-k<rest>" line per criterion, so the workflow sees every requirement and not only the
+  # first. Only a chain of references at the very start is read (separators: / , ; & and); a
+  # "REQ-x AC-y" inside the description is never taken. A line with one reference is unchanged.
+  {
+    rest = $0; n = 0
+    while (match(rest, /^REQ-[0-9]+[ \t]+AC-[0-9]+/)) {
+      refs[++n] = substr(rest, 1, RLENGTH); rest = substr(rest, RLENGTH + 1)
+      if (match(rest, /^[ \t]*(\/|,|;|&|and)[ \t]*REQ-[0-9]+[ \t]+AC-[0-9]+/)) {
+        match(rest, /^[ \t]*(\/|,|;|&|and)[ \t]*/); rest = substr(rest, RLENGTH + 1)
+      } else break
+    }
+    if (n <= 1) print $0
+    else for (i = 1; i <= n; i++) print refs[i] rest
+  }' | awk -v own="REQ-$N" '$1 != own && !seen[$0]++'
