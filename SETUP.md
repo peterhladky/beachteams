@@ -93,6 +93,7 @@ Prefer pay-per-use API billing instead of your subscription? Create an Anthropic
    ```
    Scan the QR code with Expo Go (Android) or the Camera app (iOS). Phone and PC must be on the same network (or use `npx expo start --tunnel`). The default screen of the template appears; if it shows a "Supabase is not configured" error instead, `app/.env` is missing, misspelled or Expo was not restarted.
 4. Check the checks locally: `npm run check` (lint + typecheck + tests).
+5. Optional, for testing as several members: `tools/test-users/` creates dummy users (see its README). It is the one place that needs the Secret key, and only for that one command: you type it at a hidden prompt and it is never saved in the project.
 
 ### Messages that look scary but are harmless
 After `npm ci` you will see these. Do **not** run `npm audit fix --force`: it would upgrade packages beyond the versions your Expo SDK supports and break the app.
