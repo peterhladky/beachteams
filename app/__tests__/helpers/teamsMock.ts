@@ -18,6 +18,9 @@ import { createAuthMock, FAKE_SESSION } from './authMock';
 export const ME = FAKE_SESSION.user.id;
 export const SOMEONE_ELSE = 'user-2';
 
+/** Directory of app users for the member search (REQ-40). Unconfirmed users are never returned by the fake server. */
+export type DirectoryUser = { id: string; username: string; confirmed?: boolean };
+
 export type TeamRecord = {
   id: string;
   owner_id: string;
@@ -45,9 +48,27 @@ export function createTeamsBackend() {
     listFails: false as Failure,
     saveFails: false as Failure,
     created: 0,
+    directory: [] as DirectoryUser[],
+    searchFails: false as Failure,
   };
 
   const rpc = jest.fn(async (name: string, args: CreateTeamArgs): Promise<Result> => {
+    if (name === 'search_members') {
+      if (state.searchFails === 'reject') throw new TypeError('Network request failed');
+      if (state.searchFails === 'error') {
+        return { data: null, error: { message: 'internal: search-secret-detail', code: 'XX000' } };
+      }
+      // Like the server function: min 2 characters, case-insensitive on the username, never me, not excluded, max 10.
+      const q = String(args.p_query ?? '').trim().toLowerCase();
+      const exclude = (args.p_exclude as string[] | undefined) ?? [];
+      if (q.length < 2) return { data: [], error: null };
+      const rows = state.directory
+        .filter((u) => u.confirmed !== false && u.id !== ME && !exclude.includes(u.id))
+        .filter((u) => u.username.toLowerCase().includes(q))
+        .slice(0, 10)
+        .map((u) => ({ id: u.id, username: u.username }));
+      return { data: rows, error: null };
+    }
     if (name !== 'create_team') return { data: null, error: { message: `unknown function ${name}` } };
     if (state.saveFails === 'reject') throw new TypeError('Network request failed');
     if (state.saveFails === 'error') {
@@ -58,7 +79,8 @@ export function createTeamsBackend() {
     state.teams.push({
       id,
       owner_id: ME, // taken from the session, like auth.uid() on the server
-      member_ids: [ME],
+      // Owner first, then the chosen members (the server removes the owner and duplicates).
+      member_ids: [ME, ...new Set(((args.p_member_ids as string[] | undefined) ?? []).filter((id) => id !== ME))],
       season: args.p_season as 'winter' | 'summer',
       year: Number(args.p_year),
       place: String(args.p_place),
@@ -135,6 +157,8 @@ export function createTeamsBackend() {
       state.listFails = false;
       state.saveFails = false;
       state.created = 0;
+      state.directory = [];
+      state.searchFails = false;
       auth.__setSession(FAKE_SESSION);
       rpc.mockClear();
       from.mockClear();

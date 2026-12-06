@@ -305,8 +305,10 @@ describe('REQ-33: Create a team and show it in the My Teams list (form side)', (
     expect(args.p_season_end).toBe('2026-09-30');
     expect(args.p_total_charge).toBeNull();
     expect(args.p_charge_per_person).toBeNull();
-    // The owner is decided by the server (auth.uid()); the client sends no owner or user value.
-    expect(Object.keys(args).filter((key) => /owner|user|member|role|active/i.test(key))).toEqual([]);
+    // The owner is decided by the server (auth.uid()); the client sends no owner, user or role value.
+    // REQ-40 AC-5 (replaces REQ-33 AC-5): the call now also carries the chosen member ids (none chosen here).
+    expect(Object.keys(args).filter((key) => /owner|user|role|active/i.test(key))).toEqual([]);
+    expect(args.p_member_ids).toEqual([]);
     expect(JSON.stringify(args)).not.toContain(ME);
     // The fake server stored an active team with me as owner and first player.
     expect(backend.state.teams).toHaveLength(1);
