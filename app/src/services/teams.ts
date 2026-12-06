@@ -1,3 +1,4 @@
+import { sortTeams } from '../lib/teamSort';
 import { parseCharge, type TeamFormValues } from '../lib/teamValidation';
 
 export type TeamSummary = {
@@ -10,6 +11,8 @@ export type TeamSummary = {
   startTime: string;
   endTime: string;
   players: number;
+  isOwner: boolean;
+  createdAt: string;
 };
 
 export type ListTeamsResult = { ok: true; teams: TeamSummary[] } | { ok: false };
@@ -24,6 +27,8 @@ type TeamRow = {
   weekday: number;
   start_time: string;
   end_time: string;
+  created_at: string;
+  owner_id: string;
   team_members: { count: number }[] | null;
 };
 
@@ -40,33 +45,61 @@ function client() {
   return getSupabase();
 }
 
-/** Active teams the logged-in member belongs to, newest first. Row Level Security decides which rows are visible. */
+/**
+ * Active teams the logged-in member belongs to, in My Teams order (see sortTeams).
+ * Row Level Security decides which rows are visible. The owner id is only used to set `isOwner`.
+ */
 export async function listMyTeams(): Promise<ListTeamsResult> {
   try {
-    const { data, error } = await client()
+    const supabase = client();
+    const { data, error } = await supabase
       .from('teams')
-      .select('id, season, year, place, court, weekday, start_time, end_time, team_members(count)')
-      .eq('active', true)
-      .order('created_at', { ascending: false });
+      .select('id, season, year, place, court, weekday, start_time, end_time, created_at, owner_id, team_members(count)')
+      .eq('active', true);
     if (error) {
       logDevError(error);
       return { ok: false };
     }
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user.id;
     const rows = (data ?? []) as unknown as TeamRow[];
     return {
       ok: true,
-      teams: rows.map((row) => ({
-        id: row.id,
-        season: row.season,
-        year: row.year,
-        place: row.place,
-        court: row.court,
-        weekday: row.weekday,
-        startTime: row.start_time,
-        endTime: row.end_time,
-        players: row.team_members?.[0]?.count ?? 1,
-      })),
+      teams: sortTeams(
+        rows.map((row) => ({
+          id: row.id,
+          season: row.season,
+          year: row.year,
+          place: row.place,
+          court: row.court,
+          weekday: row.weekday,
+          startTime: row.start_time,
+          endTime: row.end_time,
+          players: row.team_members?.[0]?.count ?? 1,
+          isOwner: userId !== undefined && row.owner_id === userId,
+          createdAt: row.created_at,
+        })),
+      ),
     };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+export type TeamPlayer = { username: string; isOwner: boolean };
+export type ListPlayersResult = { ok: true; players: TeamPlayer[] } | { ok: false };
+
+/** Usernames of one team's players, owner first. The server returns username and role only, and only to team members. */
+export async function listTeamPlayers(teamId: string): Promise<ListPlayersResult> {
+  try {
+    const { data, error } = await client().rpc('team_players', { p_team: teamId });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { username: string; role: string }[];
+    return { ok: true, players: rows.map((row) => ({ username: row.username, isOwner: row.role === 'owner' })) };
   } catch (e) {
     logDevError(e);
     return { ok: false };

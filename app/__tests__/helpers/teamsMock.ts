@@ -50,6 +50,11 @@ export function createTeamsBackend() {
     created: 0,
     directory: [] as DirectoryUser[],
     searchFails: false as Failure,
+    /** Usernames by user id, used by `team_players` (REQ-39). Unknown ids get `user-<id>`. */
+    usernames: {} as Record<string, string>,
+    playersFails: false as Failure,
+    /** Team ids whose `team_players` call fails (independent of `playersFails`). */
+    playersFailFor: [] as string[],
   };
 
   const rpc = jest.fn(async (name: string, args: CreateTeamArgs): Promise<Result> => {
@@ -67,6 +72,27 @@ export function createTeamsBackend() {
         .filter((u) => u.username.toLowerCase().includes(q))
         .slice(0, 10)
         .map((u) => ({ id: u.id, username: u.username }));
+      return { data: rows, error: null };
+    }
+    if (name === 'team_players') {
+      // Like the server function (docs/design/REQ-39.md): only username and role, owner first then by username,
+      // and an empty result when the caller does not belong to the team.
+      const teamId = String(args.p_team);
+      if (state.playersFails === 'reject' || state.playersFailFor.includes(teamId)) {
+        throw new TypeError('Network request failed');
+      }
+      if (state.playersFails === 'error') {
+        return { data: null, error: { message: 'internal: players-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === teamId);
+      if (!t || !t.member_ids.includes(ME)) return { data: [], error: null };
+      const nameOf = (id: string) => state.usernames[id] ?? `user-${id}`;
+      const rows = t.member_ids
+        .map((id) => ({ username: nameOf(id), role: id === t.owner_id ? 'owner' : 'player' }))
+        .sort((a, b) => {
+          if (a.role !== b.role) return a.role === 'owner' ? -1 : 1;
+          return a.username.toLowerCase().localeCompare(b.username.toLowerCase());
+        });
       return { data: rows, error: null };
     }
     if (name !== 'create_team') return { data: null, error: { message: `unknown function ${name}` } };
@@ -128,6 +154,8 @@ export function createTeamsBackend() {
           return {
             data: rows.map((t) => ({
               id: t.id,
+              owner_id: t.owner_id,
+              created_at: t.created_at,
               season: t.season,
               year: t.year,
               place: t.place,
@@ -159,6 +187,9 @@ export function createTeamsBackend() {
       state.created = 0;
       state.directory = [];
       state.searchFails = false;
+      state.usernames = {};
+      state.playersFails = false;
+      state.playersFailFor = [];
       auth.__setSession(FAKE_SESSION);
       rpc.mockClear();
       from.mockClear();

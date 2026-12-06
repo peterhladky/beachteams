@@ -60,7 +60,7 @@ describe('REQ-33: Create a team and show it in the My Teams list (list side)', (
     expect(screen.getByText('Wed', { hidden: true })).toBeTruthy();
   });
 
-  it('AC-7: only the active teams I belong to are listed, the newest created first', async () => {
+  it('AC-7: only the active teams I belong to are listed (order since REQ-39: year, season, weekday, start time)', async () => {
     backend.seed(
       // oldest, mine (owner)
       team({ id: 't1', place: 'Slávia', court: '3', created_at: '2026-03-01T10:00:00.000Z' }),
@@ -90,7 +90,8 @@ describe('REQ-33: Create a team and show it in the My Teams list (list side)', (
     );
     await openMyTeams();
     await screen.findByText('Slávia/3', { hidden: true });
-    expect(listedPlaces()).toEqual(['Patrónka/2', 'Slávia/3']);
+    // REQ-39 replaced "newest created first": t1 is summer 2026, t2 is winter 2025, so t1 comes first.
+    expect(listedPlaces()).toEqual(['Slávia/3', 'Patrónka/2']);
     expect(screen.queryByText('Draždiak/1', { hidden: true })).toBeNull();
     expect(screen.queryByText('Hidden/9', { hidden: true })).toBeNull();
     expect(screen.getByText(/\b2 players/i, { hidden: true })).toBeTruthy();
