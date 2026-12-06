@@ -20,6 +20,11 @@ export const teamTexts = {
     chosen: 'Chosen members',
     remove: 'Remove',
   },
+  players: {
+    loadError: 'We could not load the players. Try again.',
+    owner: 'owner',
+    loading: 'Loading players',
+  },
   labels: {
     season: 'Season',
     year: 'Year',
