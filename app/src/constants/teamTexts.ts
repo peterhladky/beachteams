@@ -11,6 +11,15 @@ export const teamTexts = {
   formTitle: 'Add Team',
   done: 'Done',
   notSet: 'not set',
+  members: {
+    label: 'Members',
+    placeholder: 'Search by username',
+    none: 'No members found',
+    searching: 'Searching...',
+    searchError: 'Could not search right now. You can still save the team.',
+    chosen: 'Chosen members',
+    remove: 'Remove',
+  },
   labels: {
     season: 'Season',
     year: 'Year',

@@ -73,8 +73,30 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
   }
 }
 
-/** Saves a team. The owner is set by the database function from the session; the app sends no user value. */
-export async function createTeam(values: TeamFormValues): Promise<CreateTeamResult> {
+export type Member = { id: string; username: string };
+export type SearchMembersResult = { ok: true; members: Member[] } | { ok: false };
+
+/** Finds app users by username. The server returns id and username only; it hides the caller and unconfirmed accounts. */
+export async function searchMembers(query: string, excludeIds: string[]): Promise<SearchMembersResult> {
+  try {
+    const { data, error } = await client().rpc('search_members', { p_query: query, p_exclude: excludeIds });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { id: string; username: string }[];
+    return { ok: true, members: rows.map((row) => ({ id: row.id, username: row.username })) };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+/**
+ * Saves a team with its members. The owner and the member role are set by the database function;
+ * the app sends only the ids of the chosen members.
+ */
+export async function createTeam(values: TeamFormValues, memberIds: string[]): Promise<CreateTeamResult> {
   try {
     const { error } = await client().rpc('create_team', {
       p_season: values.season,
@@ -88,6 +110,7 @@ export async function createTeam(values: TeamFormValues): Promise<CreateTeamResu
       p_season_end: values.seasonEnd,
       p_total_charge: parseCharge(values.totalCharge),
       p_charge_per_person: parseCharge(values.chargePerPerson),
+      p_member_ids: memberIds,
     });
     if (error) {
       logDevError(error);
