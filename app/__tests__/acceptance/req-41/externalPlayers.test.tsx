@@ -93,7 +93,9 @@ async function expectRejected(name: string, kind: Kind, contact: string) {
   const error = externalError();
   expect(error).toBeTruthy();
   expect(String(error!.props.children).trim().length).toBeGreaterThan(0);
-  expect(String(error!.props.children)).not.toContain(contact.trim());
+  // The error must not echo the contact (privacy). Nothing to check for an empty contact:
+  // every string contains '', so not.toContain('') could never pass.
+  if (contact.trim()) expect(String(error!.props.children)).not.toContain(contact.trim());
   expect(screen.queryAllByRole('button', { name: /^Remove /, hidden: true })).toHaveLength(0);
 }
 
