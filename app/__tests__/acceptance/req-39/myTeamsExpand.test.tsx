@@ -306,8 +306,11 @@ describe('REQ-39: Sort My Teams and expand a team to show its players', () => {
       await press('Alpha/1');
       await screen.findByText(/^olivia\b/, { hidden: true });
       expect(backend.rpc).toHaveBeenCalledWith('team_players', { p_team: 't1' });
+      // REQ-41 (replaces REQ-39 AC-7): the external players' names are read from their own table next to `teams`.
       const tables = backend.from.mock.calls.map(([table]) => table);
-      expect(tables.every((t) => t === 'teams')).toBe(true);
+      expect(tables.every((t) => t === 'teams' || t === 'team_external_players')).toBe(true);
+      expect(tables).not.toContain('team_members');
+      expect(tables).not.toContain('profiles');
     });
 
     it('AC-7: teams I do not belong to are never listed, so they cannot be expanded', async () => {

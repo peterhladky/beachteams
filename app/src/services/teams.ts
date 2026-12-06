@@ -1,3 +1,4 @@
+import type { ExternalPlayer } from '../lib/externalPlayerValidation';
 import { sortTeams } from '../lib/teamSort';
 import { parseCharge, type TeamFormValues } from '../lib/teamValidation';
 
@@ -30,6 +31,7 @@ type TeamRow = {
   created_at: string;
   owner_id: string;
   team_members: { count: number }[] | null;
+  team_external_players: { count: number }[] | null;
 };
 
 /** Development only: logs the error code and message, never form values. */
@@ -54,7 +56,7 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
     const supabase = client();
     const { data, error } = await supabase
       .from('teams')
-      .select('id, season, year, place, court, weekday, start_time, end_time, created_at, owner_id, team_members(count)')
+      .select('id, season, year, place, court, weekday, start_time, end_time, created_at, owner_id, team_members(count), team_external_players(count)')
       .eq('active', true);
     if (error) {
       logDevError(error);
@@ -75,7 +77,7 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
           weekday: row.weekday,
           startTime: row.start_time,
           endTime: row.end_time,
-          players: row.team_members?.[0]?.count ?? 1,
+          players: (row.team_members?.[0]?.count ?? 1) + (row.team_external_players?.[0]?.count ?? 0),
           isOwner: userId !== undefined && row.owner_id === userId,
           createdAt: row.created_at,
         })),
@@ -87,19 +89,55 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
   }
 }
 
-export type TeamPlayer = { username: string; isOwner: boolean };
+export type TeamPlayer = { username: string; isOwner: boolean; isExternal: boolean; contact: string | null };
 export type ListPlayersResult = { ok: true; players: TeamPlayer[] } | { ok: false };
 
-/** Usernames of one team's players, owner first. The server returns username and role only, and only to team members. */
+type ExternalRow = {
+  name: string;
+  team_external_contacts: { kind: string; value: string } | { kind: string; value: string }[] | null;
+};
+
+/**
+ * One team's players: registered ones first (owner first), then external players by name.
+ * The server returns the contact of an external player only to the team owner; for everybody else it is null.
+ */
 export async function listTeamPlayers(teamId: string): Promise<ListPlayersResult> {
   try {
-    const { data, error } = await client().rpc('team_players', { p_team: teamId });
+    const supabase = client();
+    const { data, error } = await supabase.rpc('team_players', { p_team: teamId });
     if (error) {
       logDevError(error);
       return { ok: false };
     }
+    const { data: externalData, error: externalError } = await supabase
+      .from('team_external_players')
+      .select('name, team_external_contacts(kind, value)')
+      .eq('team_id', teamId);
+    if (externalError) {
+      logDevError(externalError);
+      return { ok: false };
+    }
     const rows = (data ?? []) as { username: string; role: string }[];
-    return { ok: true, players: rows.map((row) => ({ username: row.username, isOwner: row.role === 'owner' })) };
+    const externals = ((externalData ?? []) as unknown as ExternalRow[])
+      .map((row) => {
+        const embedded = Array.isArray(row.team_external_contacts)
+          ? row.team_external_contacts[0]
+          : row.team_external_contacts;
+        return { username: row.name, isOwner: false, isExternal: true, contact: embedded?.value ?? null };
+      })
+      .sort((a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
+    return {
+      ok: true,
+      players: [
+        ...rows.map((row) => ({
+          username: row.username,
+          isOwner: row.role === 'owner',
+          isExternal: false,
+          contact: null,
+        })),
+        ...externals,
+      ],
+    };
   } catch (e) {
     logDevError(e);
     return { ok: false };
@@ -126,10 +164,14 @@ export async function searchMembers(query: string, excludeIds: string[]): Promis
 }
 
 /**
- * Saves a team with its members. The owner and the member role are set by the database function;
- * the app sends only the ids of the chosen members.
+ * Saves a team with its members and external players. The owner and the member role are set by the
+ * database function; the app sends only the ids of the chosen members and the external players list.
  */
-export async function createTeam(values: TeamFormValues, memberIds: string[]): Promise<CreateTeamResult> {
+export async function createTeam(
+  values: TeamFormValues,
+  memberIds: string[],
+  externalPlayers: ExternalPlayer[],
+): Promise<CreateTeamResult> {
   try {
     const { error } = await client().rpc('create_team', {
       p_season: values.season,
@@ -144,6 +186,7 @@ export async function createTeam(values: TeamFormValues, memberIds: string[]): P
       p_total_charge: parseCharge(values.totalCharge),
       p_charge_per_person: parseCharge(values.chargePerPerson),
       p_member_ids: memberIds,
+      p_external: externalPlayers.map((p) => ({ name: p.name, kind: p.kind, contact: p.contact })),
     });
     if (error) {
       logDevError(error);
