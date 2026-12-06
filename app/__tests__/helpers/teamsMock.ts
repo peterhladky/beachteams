@@ -34,7 +34,11 @@ export type TeamRecord = {
   end_time: string;
   active: boolean;
   created_at: string;
+  /** External players (REQ-41). Name and contact as the fake server stores them. */
+  externals?: ExternalRecord[];
 };
+
+export type ExternalRecord = { name: string; kind: 'email' | 'whatsapp'; value: string };
 
 type Failure = false | 'reject' | 'error';
 type Result = { data: unknown; error: { message: string; code?: string } | null };
@@ -55,6 +59,8 @@ export function createTeamsBackend() {
     playersFails: false as Failure,
     /** Team ids whose `team_players` call fails (independent of `playersFails`). */
     playersFailFor: [] as string[],
+    /** Confirmed registered members by lower-cased e-mail -> user id (REQ-41 AC-6, matched by the server on save). */
+    registeredEmails: {} as Record<string, string>,
   };
 
   const rpc = jest.fn(async (name: string, args: CreateTeamArgs): Promise<Result> => {
@@ -102,11 +108,36 @@ export function createTeamsBackend() {
     }
     state.created += 1;
     const id = `new-team-${state.created}`;
+    // REQ-41: like the 13-argument create_team. WhatsApp contacts are always stored; an e-mail that belongs to a
+    // confirmed member makes that member a player and stores nothing; the owner's own e-mail is skipped.
+    const matchedIds: string[] = [];
+    const externals: ExternalRecord[] = [];
+    const sent = Array.isArray(args.p_external)
+      ? (args.p_external as { name: string; kind: 'email' | 'whatsapp'; contact: string }[])
+      : [];
+    for (const item of sent) {
+      const name = String(item.name).trim();
+      if (item.kind === 'email') {
+        const email = String(item.contact).trim().toLowerCase();
+        const userId = state.registeredEmails[email];
+        if (userId) {
+          if (userId !== ME) matchedIds.push(userId);
+          continue;
+        }
+        externals.push({ name, kind: 'email', value: email });
+      } else {
+        externals.push({ name, kind: 'whatsapp', value: String(item.contact).replace(/\s/g, '') });
+      }
+    }
     state.teams.push({
       id,
       owner_id: ME, // taken from the session, like auth.uid() on the server
       // Owner first, then the chosen members (the server removes the owner and duplicates).
-      member_ids: [ME, ...new Set(((args.p_member_ids as string[] | undefined) ?? []).filter((id) => id !== ME))],
+      member_ids: [
+        ME,
+        ...new Set([...((args.p_member_ids as string[] | undefined) ?? []), ...matchedIds].filter((id) => id !== ME)),
+      ],
+      externals,
       season: args.p_season as 'winter' | 'summer',
       year: Number(args.p_year),
       place: String(args.p_place),
@@ -136,6 +167,21 @@ export function createTeamsBackend() {
       limit: () => builder,
       then: (resolve: (r: Result) => unknown, reject?: (e: unknown) => unknown) => {
         const run = async (): Promise<Result> => {
+          if (table === 'team_external_players') {
+            if (state.listFails === 'reject') throw new TypeError('Network request failed');
+            // RLS: names for members of the team; the nested contact only for the owner
+            // (a one-to-one embed comes back as an object, or null when no contact row is visible).
+            const wanted = filters.find(([column]) => column === 'team_id')?.[1];
+            const rows = state.teams
+              .filter((t) => t.member_ids.includes(ME) && (wanted === undefined || t.id === wanted))
+              .flatMap((t) =>
+                (t.externals ?? []).map((e) => ({
+                  name: e.name,
+                  team_external_contacts: t.owner_id === ME ? { kind: e.kind, value: e.value } : null,
+                })),
+              );
+            return { data: rows, error: null };
+          }
           if (table !== 'teams') return { data: null, error: { message: `unknown table ${table}` } };
           if (state.listFails === 'reject') throw new TypeError('Network request failed');
           if (state.listFails === 'error') return { data: null, error: { message: 'internal: list-secret-detail' } };
@@ -164,6 +210,7 @@ export function createTeamsBackend() {
               start_time: t.start_time,
               end_time: t.end_time,
               team_members: [{ count: t.member_ids.length }],
+              team_external_players: [{ count: (t.externals ?? []).length }],
             })),
             error: null,
           };
@@ -190,6 +237,7 @@ export function createTeamsBackend() {
       state.usernames = {};
       state.playersFails = false;
       state.playersFailFor = [];
+      state.registeredEmails = {};
       auth.__setSession(FAKE_SESSION);
       rpc.mockClear();
       from.mockClear();
