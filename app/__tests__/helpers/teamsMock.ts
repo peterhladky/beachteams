@@ -32,6 +32,9 @@ export type TeamRecord = {
   weekday: number; // 1 = Monday
   start_time: string; // Postgres `time` comes back as HH:MM:SS
   end_time: string;
+  /** Season dates "YYYY-MM-DD" (REQ-58). Default '2026-05-01' / '2026-09-30' when not seeded. */
+  season_start?: string;
+  season_end?: string;
   active: boolean;
   created_at: string;
   /** External players (REQ-41). Name and contact as the fake server stores them. */
@@ -112,6 +115,22 @@ export function createTeamsBackend() {
       t.active = Boolean(args.p_active);
       return { data: null, error: null };
     }
+    if (name === 'update_team_schedule') {
+      // Like the server function (docs/design/REQ-58.md): only the owner (taken from the session) can change the
+      // five schedule columns of that team; nothing else is touched. Same generic error for "not owner" and "missing".
+      if (state.saveFails === 'reject') throw new TypeError('Network request failed');
+      if (state.saveFails === 'error') {
+        return { data: null, error: { message: 'internal: schedule-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      t.weekday = Number(args.p_weekday);
+      t.start_time = String(args.p_start_time);
+      t.end_time = String(args.p_end_time);
+      t.season_start = String(args.p_season_start);
+      t.season_end = String(args.p_season_end);
+      return { data: null, error: null };
+    }
     if (name !== 'create_team') return { data: null, error: { message: `unknown function ${name}` } };
     if (state.saveFails === 'reject') throw new TypeError('Network request failed');
     if (state.saveFails === 'error') {
@@ -156,6 +175,8 @@ export function createTeamsBackend() {
       weekday: Number(args.p_weekday),
       start_time: String(args.p_start_time),
       end_time: String(args.p_end_time),
+      season_start: String(args.p_season_start),
+      season_end: String(args.p_season_end),
       active: true,
       created_at: new Date(Date.UTC(2026, 11, 1, 0, state.created)).toISOString(),
     });
@@ -165,8 +186,17 @@ export function createTeamsBackend() {
   const from = jest.fn((table: string) => {
     const filters: [string, unknown][] = [];
     let order: { column: string; ascending: boolean } | null = null;
+    let one: false | 'single' | 'maybe' = false;
     const builder = {
       select: () => builder,
+      single: () => {
+        one = 'single';
+        return builder;
+      },
+      maybeSingle: () => {
+        one = 'maybe';
+        return builder;
+      },
       eq: (column: string, value: unknown) => {
         filters.push([column, value]);
         return builder;
@@ -221,13 +251,22 @@ export function createTeamsBackend() {
               weekday: t.weekday,
               start_time: t.start_time,
               end_time: t.end_time,
+              season_start: t.season_start ?? '2026-05-01',
+              season_end: t.season_end ?? '2026-09-30',
               team_members: [{ count: t.member_ids.length }],
               team_external_players: [{ count: (t.externals ?? []).length }],
             })),
             error: null,
           };
         };
-        return run().then(resolve, reject);
+        const shaped = run().then((r): Result => {
+          if (!one || r.error) return r;
+          const rows = r.data as unknown[];
+          if (rows.length === 1) return { data: rows[0], error: null };
+          if (rows.length === 0 && one === 'maybe') return { data: null, error: null };
+          return { data: null, error: { message: 'no single row', code: 'PGRST116' } };
+        });
+        return shaped.then(resolve, reject);
       },
     };
     return builder;

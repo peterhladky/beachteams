@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,6 +8,7 @@ import { useManageTeams } from '../hooks/useManageTeams';
 import { formatPlaceCourt, formatSeason, formatTimeRange, formatWeekday } from '../lib/teamFormat';
 
 export function ManageTeamsScreen() {
+  const router = useRouter();
   const { state, retry, setActive, saving, saveError } = useManageTeams();
 
   return (
@@ -54,13 +56,18 @@ export function ManageTeamsScreen() {
               const place = formatPlaceCourt(team.place, team.court);
               return (
                 <View key={team.id} style={styles.row}>
-                  <View style={styles.details}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${teamTexts.editEntry}: ${season}, ${team.place}`}
+                    onPress={() => router.push({ pathname: '/edit-team', params: { id: team.id } })}
+                    style={styles.details}
+                  >
                     <Text style={styles.text}>{season}</Text>
                     <Text style={styles.text}>{place}</Text>
                     <Text style={styles.text}>{formatWeekday(team.weekday)}</Text>
                     <Text style={styles.text}>{formatTimeRange(team.startTime, team.endTime)}</Text>
                     {team.active ? null : <Text style={styles.inactive}>{teamTexts.inactive}</Text>}
-                  </View>
+                  </Pressable>
                   <Switch
                     accessibilityRole="switch"
                     accessibilityLabel={`${teamTexts.activeLabel}: ${season}, ${team.place}`}

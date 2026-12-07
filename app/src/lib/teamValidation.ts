@@ -42,6 +42,31 @@ export function parseCharge(text: string): number | null {
   return Number(value.replace(',', '.'));
 }
 
+export type ScheduleValues = Pick<
+  TeamFormValues,
+  'weekday' | 'startTime' | 'endTime' | 'seasonStart' | 'seasonEnd'
+>;
+
+/** Checks the five schedule values; shared by Add Team and Edit schedule so both show the same messages. */
+export function validateSchedule(values: ScheduleValues): TeamErrors {
+  const e = teamTexts.errors;
+  const errors: TeamErrors = {};
+
+  if (values.weekday === null) errors.weekday = e.weekday;
+
+  if (!values.startTime) errors.startTime = e.startTime;
+  if (!values.endTime) errors.endTime = e.endTime;
+  else if (values.startTime && values.endTime <= values.startTime) errors.endTime = e.endBeforeStart;
+
+  if (!values.seasonStart) errors.seasonStart = e.seasonStart;
+  if (!values.seasonEnd) errors.seasonEnd = e.seasonEnd;
+  else if (values.seasonStart && values.seasonEnd < values.seasonStart) {
+    errors.seasonEnd = e.seasonEndBeforeStart;
+  }
+
+  return errors;
+}
+
 export function validateTeam(values: TeamFormValues): TeamErrors {
   const e = teamTexts.errors;
   const errors: TeamErrors = {};
@@ -60,17 +85,7 @@ export function validateTeam(values: TeamFormValues): TeamErrors {
   if (court === '') errors.court = e.courtRequired;
   else if (court.length > 2) errors.court = e.courtInvalid;
 
-  if (values.weekday === null) errors.weekday = e.weekday;
-
-  if (!values.startTime) errors.startTime = e.startTime;
-  if (!values.endTime) errors.endTime = e.endTime;
-  else if (values.startTime && values.endTime <= values.startTime) errors.endTime = e.endBeforeStart;
-
-  if (!values.seasonStart) errors.seasonStart = e.seasonStart;
-  if (!values.seasonEnd) errors.seasonEnd = e.seasonEnd;
-  else if (values.seasonStart && values.seasonEnd < values.seasonStart) {
-    errors.seasonEnd = e.seasonEndBeforeStart;
-  }
+  Object.assign(errors, validateSchedule(values));
 
   if (Number.isNaN(parseCharge(values.totalCharge))) errors.totalCharge = e.chargeInvalid;
   if (Number.isNaN(parseCharge(values.chargePerPerson))) errors.chargePerPerson = e.chargeInvalid;

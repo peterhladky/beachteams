@@ -1,6 +1,6 @@
 import type { ExternalPlayer } from '../lib/externalPlayerValidation';
 import { sortTeams } from '../lib/teamSort';
-import { parseCharge, type TeamFormValues } from '../lib/teamValidation';
+import { parseCharge, type ScheduleValues, type TeamFormValues } from '../lib/teamValidation';
 
 export type TeamSummary = {
   id: string;
@@ -144,6 +144,93 @@ export async function listOwnedTeams(): Promise<ListOwnedTeamsResult> {
 export async function setTeamActive(teamId: string, active: boolean): Promise<SetTeamActiveResult> {
   try {
     const { error } = await client().rpc('set_team_active', { p_team: teamId, p_active: active });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+export type EditableTeam = {
+  id: string;
+  season: string;
+  year: number;
+  place: string;
+  court: string;
+  schedule: { weekday: number; startTime: string; endTime: string; seasonStart: string; seasonEnd: string };
+};
+export type GetOwnedTeamResult = { ok: true; team: EditableTeam } | { ok: false };
+export type UpdateScheduleResult = { ok: true } | { ok: false };
+
+type EditableTeamRow = {
+  id: string;
+  season: string;
+  year: number;
+  place: string;
+  court: string;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  season_start: string;
+  season_end: string;
+};
+
+/** One team I own, for the edit screen. Times come back as "HH:MM:SS" and are trimmed to "HH:MM". */
+export async function getOwnedTeam(teamId: string): Promise<GetOwnedTeamResult> {
+  try {
+    const supabase = client();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user.id;
+    if (!userId) return { ok: false };
+    const { data, error } = await supabase
+      .from('teams')
+      .select('id, season, year, place, court, weekday, start_time, end_time, season_start, season_end')
+      .eq('id', teamId)
+      .eq('owner_id', userId)
+      .maybeSingle();
+    if (error || !data) {
+      if (error) logDevError(error);
+      return { ok: false };
+    }
+    const row = data as unknown as EditableTeamRow;
+    return {
+      ok: true,
+      team: {
+        id: row.id,
+        season: row.season,
+        year: row.year,
+        place: row.place,
+        court: row.court,
+        schedule: {
+          weekday: row.weekday,
+          startTime: row.start_time.slice(0, 5),
+          endTime: row.end_time.slice(0, 5),
+          seasonStart: row.season_start,
+          seasonEnd: row.season_end,
+        },
+      },
+    };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+/** Changes the five schedule values of a team. The server only allows the owner; the app sends no owner id. */
+export async function updateTeamSchedule(teamId: string, values: ScheduleValues): Promise<UpdateScheduleResult> {
+  try {
+    const { error } = await client().rpc('update_team_schedule', {
+      p_team: teamId,
+      p_weekday: values.weekday,
+      p_start_time: values.startTime,
+      p_end_time: values.endTime,
+      p_season_start: values.seasonStart,
+      p_season_end: values.seasonEnd,
+    });
     if (error) {
       logDevError(error);
       return { ok: false };
