@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { searchMembers, type Member } from '../services/teams';
+import { searchMembers, searchTeamCandidates, type Member } from '../services/teams';
 
 export const MIN_QUERY_LENGTH = 2;
 export const MAX_SUGGESTIONS = 10;
@@ -18,11 +18,11 @@ type Answer = { key: string; result: { ok: true; members: Member[] } | { ok: fal
  * Searches app users while the owner types. Below 2 trimmed characters nothing is searched.
  * Answers that belong to an older query are ignored.
  */
-export function useMemberSearch(text: string, excludeIds: string[]): MemberSearch {
+export function useMemberSearch(text: string, excludeIds: string[], teamId?: string): MemberSearch {
   const query = text.trim();
   const active = query.length >= MIN_QUERY_LENGTH;
   const excludeKey = excludeIds.join(',');
-  const key = `${query}\u0000${excludeKey}`;
+  const key = `${teamId ?? ''}\u0000${query}\u0000${excludeKey}`;
   const [answer, setAnswer] = useState<Answer | null>(null);
 
   useEffect(() => {
@@ -30,7 +30,8 @@ export function useMemberSearch(text: string, excludeIds: string[]): MemberSearc
     let current = true;
     const exclude = excludeKey ? excludeKey.split(',') : [];
     const timer = setTimeout(() => {
-      void searchMembers(query, exclude).then((result) => {
+      const request = teamId ? searchTeamCandidates(teamId, query, exclude) : searchMembers(query, exclude);
+      void request.then((result) => {
         if (current) setAnswer({ key, result });
       });
     }, DEBOUNCE_MS);
@@ -38,7 +39,7 @@ export function useMemberSearch(text: string, excludeIds: string[]): MemberSearc
       current = false;
       clearTimeout(timer);
     };
-  }, [active, query, excludeKey, key]);
+  }, [active, query, excludeKey, key, teamId]);
 
   if (!active) return { status: 'idle' };
   if (!answer || answer.key !== key) return { status: 'loading' };

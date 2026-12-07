@@ -10,13 +10,16 @@ type Props = {
   members: Member[];
   onAdd: (member: Member) => void;
   onRemove: (id: string) => void;
+  /** When set, the search is made for this existing team (owner and current members are not suggested). */
+  teamId?: string;
 };
 
-export function MemberPicker({ members, onAdd, onRemove }: Props) {
+export function MemberPicker({ members, onAdd, onRemove, teamId }: Props) {
   const [text, setText] = useState('');
   const search = useMemberSearch(
     text,
     members.map((m) => m.id),
+    teamId,
   );
   const t = teamTexts.members;
 
