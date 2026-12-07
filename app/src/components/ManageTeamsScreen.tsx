@@ -55,7 +55,7 @@ export function ManageTeamsScreen() {
               const season = formatSeason(team.season, team.year);
               const place = formatPlaceCourt(team.place, team.court);
               return (
-                <View key={team.id} style={styles.row}>
+                <View key={team.id} testID={`team-row-${team.id}`} style={styles.row}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${teamTexts.addMembersEntry}: ${season}, ${team.place}`}
@@ -104,13 +104,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.blue,
-    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
     backgroundColor: theme.white,
   },
-  details: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  details: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 44,
+  },
   text: { fontSize: 16, color: theme.text },
   inactive: { fontSize: 16, fontWeight: 'bold', color: '#B00020' },
   button: {
