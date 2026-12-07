@@ -44,6 +44,11 @@ async function openManage() {
   await renderRouter(APP_DIR, { initialUrl: '/manage-teams' });
 }
 
+// My Teams hides inactive teams until this switch is turned on.
+async function showInactive() {
+  await fireEvent(await screen.findByRole('switch', { name: 'Show inactive teams', hidden: true }), 'valueChange', true);
+}
+
 async function rows(ids: string[]) {
   const found = [];
   for (const id of ids) found.push(await screen.findByTestId(`team-row-${id}`, { hidden: true }));
@@ -54,6 +59,7 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
   it('AC-1: on My Teams no team row has a frame in the strong blue colour', async () => {
     backend.seed(first(), second());
     await openMyTeams();
+    await showInactive();
     for (const row of await rows(['a1', 'i1'])) {
       expect(hasNoStrongFrame(row, theme.blue)).toBe(true);
     }
@@ -70,6 +76,7 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
   it('AC-3: on My Teams each row has top and bottom padding smaller than 14 points', async () => {
     backend.seed(first(), second());
     await openMyTeams();
+    await showInactive();
     for (const row of await rows(['a1', 'i1'])) {
       const { top, bottom } = verticalPadding(row);
       expect(top).toBeLessThan(PREVIOUS_PADDING);
@@ -161,6 +168,7 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
   it('AC-7: every button in a My Teams row is at least 44 points high', async () => {
     backend.seed(first(), second());
     await openMyTeams();
+    await showInactive();
     for (const row of await rows(['a1', 'i1'])) {
       const buttons = within(row).getAllByRole('button', { hidden: true });
       expect(buttons.length).toBeGreaterThan(0);
