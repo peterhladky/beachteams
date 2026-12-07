@@ -17,6 +17,8 @@ permissions:
   id-token: write
 
 env:
+  # How often a defective acceptance test is repaired automatically per requirement (0 = never).
+  MAX_TEST_REPAIRS: "1"
   # Deletions of superseded legacy tests (top-level app/__tests__/*.test.tsx) are acceptable in the guards.
   ALLOW_DELETE: '^app/__tests__/[^/]+\.test\.tsx?$'
   REPO: ${{ github.repository }}
