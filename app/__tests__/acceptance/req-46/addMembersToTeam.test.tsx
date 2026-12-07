@@ -22,7 +22,7 @@ const OWNER_NAME = { id: ME, username: 'Annemarie' }; // me, the owner
 const mine = () => team({ id: 'a1', place: 'Slávia', court: '3', member_ids: [ME, MEMBER.id] });
 const mineOther = () => team({ id: 'a2', place: 'Draždiak', court: '1', member_ids: [ME], weekday: 3 });
 const notMine = () =>
-  team({ id: 'p1', place: 'Patrónka', court: '2', owner_id: SOMEONE_ELSE, member_ids: [SOMEONE_ELSE, ME] });
+  team({ id: 'p1', place: 'Patrónka', court: '2', owner_id: SOMEONE_ELSE, member_ids: [SOMEONE_ELSE, ME, 'u-x1', 'u-x2'] });
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -319,7 +319,7 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
   it('AC-9: an add-members request for a team I do not own is rejected and no member is added', async () => {
     const result = await addTeamMembers('p1', [ANNA.id]);
     expect(result.ok).toBe(false);
-    expect(membersOf('p1')).toEqual([SOMEONE_ELSE, ME]);
+    expect(membersOf('p1')).toEqual([SOMEONE_ELSE, ME, 'u-x1', 'u-x2']);
     const args = addCalls()[0][1] as Record<string, unknown>;
     expect(Object.keys(args).sort()).toEqual(['p_member_ids', 'p_team']);
   });
