@@ -130,7 +130,7 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     expect(screen.queryByLabelText(/^Charge per person/, { hidden: true })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Winter', hidden: true })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Summer', hidden: true })).toBeNull();
-    expect(screen.queryByRole('switch', { hidden: true })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('AC-3: saving a valid change updates exactly that team with the five schedule values and returns to Manage Teams', async () => {
@@ -201,10 +201,10 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     await act(async () => {
       router.navigate('/my-teams');
     });
-    expect(await screen.findByText('Fri', { hidden: true })).toBeTruthy();
-    expect(screen.getByText('19:00 - 20:30', { hidden: true })).toBeTruthy();
-    expect(screen.queryByText('Mon', { hidden: true })).toBeNull();
-    expect(screen.queryByText('18:00 - 19:30', { hidden: true })).toBeNull();
+    expect(await screen.findByText('Fri')).toBeTruthy();
+    expect(screen.getByText('19:00 - 20:30')).toBeTruthy();
+    expect(screen.queryByText('Mon')).toBeNull();
+    expect(screen.queryByText('18:00 - 19:30')).toBeNull();
   });
 
   it.each([
