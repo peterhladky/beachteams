@@ -89,6 +89,66 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
   }
 }
 
+export type OwnedTeam = TeamSummary & { active: boolean };
+export type ListOwnedTeamsResult = { ok: true; teams: OwnedTeam[] } | { ok: false };
+export type SetTeamActiveResult = { ok: true } | { ok: false };
+
+type OwnedTeamRow = Omit<TeamRow, 'owner_id' | 'team_members' | 'team_external_players'> & { active: boolean };
+
+/** Teams the logged-in member owns, active and inactive, in My Teams order. */
+export async function listOwnedTeams(): Promise<ListOwnedTeamsResult> {
+  try {
+    const supabase = client();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user.id;
+    if (!userId) return { ok: false };
+    const { data, error } = await supabase
+      .from('teams')
+      .select('id, season, year, place, court, weekday, start_time, end_time, created_at, active')
+      .eq('owner_id', userId);
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as unknown as OwnedTeamRow[];
+    const activeById = new Map(rows.map((row) => [row.id, row.active]));
+    const sorted = sortTeams(
+      rows.map((row) => ({
+        id: row.id,
+        season: row.season,
+        year: row.year,
+        place: row.place,
+        court: row.court,
+        weekday: row.weekday,
+        startTime: row.start_time,
+        endTime: row.end_time,
+        players: 0,
+        isOwner: true,
+        createdAt: row.created_at,
+      })),
+    );
+    return { ok: true, teams: sorted.map((t) => ({ ...t, active: activeById.get(t.id) ?? true })) };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+/** Switches the active flag of a team. The server only allows the owner; the app sends the team and the flag only. */
+export async function setTeamActive(teamId: string, active: boolean): Promise<SetTeamActiveResult> {
+  try {
+    const { error } = await client().rpc('set_team_active', { p_team: teamId, p_active: active });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
 export type TeamPlayer = { username: string; isOwner: boolean; isExternal: boolean; contact: string | null };
 export type ListPlayersResult = { ok: true; players: TeamPlayer[] } | { ok: false };
 

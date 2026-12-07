@@ -101,6 +101,17 @@ export function createTeamsBackend() {
         });
       return { data: rows, error: null };
     }
+    if (name === 'set_team_active') {
+      // Like the server function (docs/design/REQ-44.md): only the owner (taken from the session) can flip `active`.
+      if (state.saveFails === 'reject') throw new TypeError('Network request failed');
+      if (state.saveFails === 'error') {
+        return { data: null, error: { message: 'internal: active-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      t.active = Boolean(args.p_active);
+      return { data: null, error: null };
+    }
     if (name !== 'create_team') return { data: null, error: { message: `unknown function ${name}` } };
     if (state.saveFails === 'reject') throw new TypeError('Network request failed');
     if (state.saveFails === 'error') {
@@ -201,6 +212,7 @@ export function createTeamsBackend() {
             data: rows.map((t) => ({
               id: t.id,
               owner_id: t.owner_id,
+              active: t.active,
               created_at: t.created_at,
               season: t.season,
               year: t.year,
