@@ -59,7 +59,7 @@ decide_test_repair() {
   repair=""
   hint=$(bash scripts/agent/classify-failure.sh --json 2>/dev/null | jq -r '.hint // ""') || return 0
   [ "$hint" = test_defect ] || return 0
-  reason=$(jq -r '.blocked_reason // ""' "$R" | head -c 4000)
+  reason=$(jq -r '(.blocked_reason // "") | .[0:4000]' "$R")
   if grep -qE 'Replaces:[[:space:]]*REQ-' <<<"$reason" \
      || { grep -oE 'acceptance/req-[0-9]+' <<<"$reason" || true; } | grep -qvx "acceptance/req-$N"; then
     repair=older; return 0
