@@ -83,6 +83,39 @@ export function createTeamsBackend() {
         .map((u) => ({ id: u.id, username: u.username }));
       return { data: rows, error: null };
     }
+    if (name === 'search_team_candidates') {
+      // Like the server function (docs/design/REQ-46.md): owner only; min 2 characters, case-insensitive on the
+      // username, never me, never a member of that team, not excluded, max 10; id + username only.
+      if (state.searchFails === 'reject') throw new TypeError('Network request failed');
+      if (state.searchFails === 'error') {
+        return { data: null, error: { message: 'internal: search-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      const q = String(args.p_query ?? '').trim().toLowerCase();
+      const exclude = (args.p_exclude as string[] | undefined) ?? [];
+      if (q.length < 2) return { data: [], error: null };
+      const rows = state.directory
+        .filter((u) => u.confirmed !== false && u.id !== ME && !t.member_ids.includes(u.id) && !exclude.includes(u.id))
+        .filter((u) => u.username.toLowerCase().includes(q))
+        .slice(0, 10)
+        .map((u) => ({ id: u.id, username: u.username }));
+      return { data: rows, error: null };
+    }
+    if (name === 'add_team_members') {
+      // Like the server function (docs/design/REQ-46.md): only the owner (from the session) can add; the role is
+      // fixed to player; duplicates, the owner and existing members change nothing.
+      if (state.saveFails === 'reject') throw new TypeError('Network request failed');
+      if (state.saveFails === 'error') {
+        return { data: null, error: { message: 'internal: add-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      for (const id of (args.p_member_ids as string[] | undefined) ?? []) {
+        if (id !== ME && !t.member_ids.includes(id)) t.member_ids.push(id);
+      }
+      return { data: null, error: null };
+    }
     if (name === 'team_players') {
       // Like the server function (docs/design/REQ-39.md): only username and role, owner first then by username,
       // and an empty result when the caller does not belong to the team.
