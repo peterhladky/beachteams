@@ -23,8 +23,19 @@ afterEach(() => {
 });
 
 const activeTeam = () => team({ id: 'a1', place: 'Slávia', court: '3', season: 'summer', year: 2026, weekday: 1 });
+// Times differ from activeTeam() (helper default 18:00 - 19:30), so each time range matches one row only.
 const inactiveTeam = () =>
-  team({ id: 'i1', place: 'Draždiak', court: '1', season: 'winter', year: 2025, weekday: 3, active: false });
+  team({
+    id: 'i1',
+    place: 'Draždiak',
+    court: '1',
+    season: 'winter',
+    year: 2025,
+    weekday: 3,
+    start_time: '20:00:00',
+    end_time: '21:30:00',
+    active: false,
+  });
 const playedOnly = () =>
   team({
     id: 'p1',
@@ -93,6 +104,7 @@ describe('REQ-44: Manage Teams: list owned teams, deactivate and reactivate', ()
     expect(screen.getByText('Draždiak/1', { hidden: true })).toBeTruthy();
     expect(screen.getByText('W/25', { hidden: true })).toBeTruthy();
     expect(screen.getByText('Wed', { hidden: true })).toBeTruthy();
+    expect(screen.getByText('20:00 - 21:30', { hidden: true })).toBeTruthy();
     expect(screen.getAllByText('Inactive', { hidden: true })).toHaveLength(1);
     expect(screen.queryByText('Patrónka/2', { hidden: true })).toBeNull();
     expect(screen.getAllByRole('switch', { hidden: true })).toHaveLength(2);
