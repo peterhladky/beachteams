@@ -11,6 +11,7 @@ export const teamTexts = {
   formTitle: 'Add Team',
   manageTeams: 'Manage Teams',
   inactive: 'Inactive',
+  showInactive: 'Show inactive teams',
   manageEmpty: 'You do not own any team yet.',
   manageLoadError: 'We could not load your teams. Check your connection and try again.',
   manageSaveError: 'We could not save the change. Check your connection and try again.',

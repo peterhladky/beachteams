@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
 import {
   formatPlaceCourt,
@@ -9,10 +10,10 @@ import {
   formatTimeRange,
   formatWeekday,
 } from '../lib/teamFormat';
-import { listTeamPlayers, type TeamSummary } from '../services/teams';
+import { listTeamPlayers, type ListedTeam } from '../services/teams';
 import { TeamPlayers, type PlayersState } from './TeamPlayers';
 
-export function TeamListItem({ team }: { team: TeamSummary }) {
+export function TeamListItem({ team }: { team: ListedTeam }) {
   const [expanded, setExpanded] = useState(false);
   const [players, setPlayers] = useState<PlayersState | null>(null);
   const mounted = useRef(true);
@@ -42,6 +43,7 @@ export function TeamListItem({ team }: { team: TeamSummary }) {
   };
 
   const weight = team.isOwner ? styles.owned : styles.normal;
+  const textStyle = team.active ? [styles.text, weight] : [styles.text, weight, styles.inactive];
 
   return (
     <View style={styles.row}>
@@ -51,11 +53,12 @@ export function TeamListItem({ team }: { team: TeamSummary }) {
         onPress={toggle}
         style={styles.header}
       >
-        <Text style={[styles.text, weight]}>{formatSeason(team.season, team.year)}</Text>
-        <Text style={[styles.text, weight]}>{formatPlaceCourt(team.place, team.court)}</Text>
-        <Text style={[styles.text, weight]}>{formatWeekday(team.weekday)}</Text>
-        <Text style={[styles.text, weight]}>{formatTimeRange(team.startTime, team.endTime)}</Text>
-        <Text style={[styles.text, weight]}>{formatPlayers(team.players)}</Text>
+        <Text style={textStyle}>{formatSeason(team.season, team.year)}</Text>
+        <Text style={textStyle}>{formatPlaceCourt(team.place, team.court)}</Text>
+        <Text style={textStyle}>{formatWeekday(team.weekday)}</Text>
+        <Text style={textStyle}>{formatTimeRange(team.startTime, team.endTime)}</Text>
+        <Text style={textStyle}>{formatPlayers(team.players)}</Text>
+        {team.active ? null : <Text style={textStyle}>{teamTexts.inactive}</Text>}
       </Pressable>
       {expanded && players ? <TeamPlayers state={players} onRetry={() => void load()} /> : null}
     </View>
@@ -80,4 +83,5 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, color: theme.text },
   owned: { fontWeight: 'bold' },
   normal: { fontWeight: '400' },
+  inactive: { color: '#B00020', fontStyle: 'italic' },
 });

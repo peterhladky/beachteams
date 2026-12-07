@@ -16,7 +16,10 @@ export type TeamSummary = {
   createdAt: string;
 };
 
-export type ListTeamsResult = { ok: true; teams: TeamSummary[] } | { ok: false };
+/** A team as listed on My Teams: the summary plus whether it is still active. */
+export type ListedTeam = TeamSummary & { active: boolean };
+
+export type ListTeamsResult = { ok: true; teams: ListedTeam[] } | { ok: false };
 export type CreateTeamResult = { ok: true } | { ok: false; kind: 'network' | 'unknown' };
 
 type TeamRow = {
@@ -30,6 +33,7 @@ type TeamRow = {
   end_time: string;
   created_at: string;
   owner_id: string;
+  active: boolean;
   team_members: { count: number }[] | null;
   team_external_players: { count: number }[] | null;
 };
@@ -48,16 +52,17 @@ function client() {
 }
 
 /**
- * Active teams the logged-in member belongs to, in My Teams order (see sortTeams).
- * Row Level Security decides which rows are visible. The owner id is only used to set `isOwner`.
+ * Teams the logged-in member belongs to, in My Teams order (see sortTeams). Only active teams,
+ * unless `includeInactive` is set. Row Level Security decides which rows are visible.
+ * The owner id is only used to set `isOwner`.
  */
-export async function listMyTeams(): Promise<ListTeamsResult> {
+export async function listMyTeams(options?: { includeInactive?: boolean }): Promise<ListTeamsResult> {
   try {
     const supabase = client();
-    const { data, error } = await supabase
+    const query = supabase
       .from('teams')
-      .select('id, season, year, place, court, weekday, start_time, end_time, created_at, owner_id, team_members(count), team_external_players(count)')
-      .eq('active', true);
+      .select('id, season, year, place, court, weekday, start_time, end_time, created_at, owner_id, active, team_members(count), team_external_players(count)');
+    const { data, error } = await (options?.includeInactive === true ? query : query.eq('active', true));
     if (error) {
       logDevError(error);
       return { ok: false };
@@ -80,6 +85,7 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
           players: (row.team_members?.[0]?.count ?? 1) + (row.team_external_players?.[0]?.count ?? 0),
           isOwner: userId !== undefined && row.owner_id === userId,
           createdAt: row.created_at,
+          active: row.active,
         })),
       ),
     };
@@ -89,7 +95,7 @@ export async function listMyTeams(): Promise<ListTeamsResult> {
   }
 }
 
-export type OwnedTeam = TeamSummary & { active: boolean };
+export type OwnedTeam = ListedTeam;
 export type ListOwnedTeamsResult = { ok: true; teams: OwnedTeam[] } | { ok: false };
 export type SetTeamActiveResult = { ok: true } | { ok: false };
 
@@ -111,7 +117,6 @@ export async function listOwnedTeams(): Promise<ListOwnedTeamsResult> {
       return { ok: false };
     }
     const rows = (data ?? []) as unknown as OwnedTeamRow[];
-    const activeById = new Map(rows.map((row) => [row.id, row.active]));
     const sorted = sortTeams(
       rows.map((row) => ({
         id: row.id,
@@ -125,9 +130,10 @@ export async function listOwnedTeams(): Promise<ListOwnedTeamsResult> {
         players: 0,
         isOwner: true,
         createdAt: row.created_at,
+        active: row.active,
       })),
     );
-    return { ok: true, teams: sorted.map((t) => ({ ...t, active: activeById.get(t.id) ?? true })) };
+    return { ok: true, teams: sorted };
   } catch (e) {
     logDevError(e);
     return { ok: false };
