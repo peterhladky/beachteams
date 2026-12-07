@@ -12,7 +12,7 @@ function compareText(a: string, b: string): number {
  * My Teams order: year (latest first), season (summer before winter), weekday (Monday first),
  * start time (earlier first), then the most recently created first. Returns a new array.
  */
-export function sortTeams(teams: readonly TeamSummary[]): TeamSummary[] {
+export function sortTeams<T extends TeamSummary>(teams: readonly T[]): T[] {
   return [...teams].sort(
     (a, b) =>
       b.year - a.year ||

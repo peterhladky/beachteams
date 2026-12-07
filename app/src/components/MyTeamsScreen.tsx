@@ -1,5 +1,5 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { teamTexts } from '../constants/teamTexts';
@@ -11,7 +11,7 @@ export function MyTeamsScreen() {
   const router = useRouter();
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
-  const { state, retry } = useMyTeams();
+  const { state, retry, showInactive, setShowInactive } = useMyTeams();
   if (!focused) return null;
 
   return (
@@ -38,6 +38,17 @@ export function MyTeamsScreen() {
           >
             <Text style={styles.buttonText}>{teamTexts.manageTeams}</Text>
           </Pressable>
+        </View>
+
+        <View style={styles.switchRow}>
+          <Text style={styles.switchLabel}>{teamTexts.showInactive}</Text>
+          <Switch
+            accessibilityRole="switch"
+            accessibilityLabel={teamTexts.showInactive}
+            accessibilityState={{ checked: showInactive }}
+            value={showInactive}
+            onValueChange={setShowInactive}
+          />
         </View>
 
         {state.status === 'loading' ? (
@@ -80,6 +91,15 @@ const styles = StyleSheet.create({
   block: { gap: 8 },
   buttonRow: { flexDirection: 'row', gap: 12 },
   rowButton: { flex: 1 },
+  switchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 48,
+  },
+  switchLabel: { fontSize: 16, color: theme.text, flexShrink: 1 },
   error: { fontSize: 16, color: '#B00020' },
   button: {
     backgroundColor: theme.blue,
