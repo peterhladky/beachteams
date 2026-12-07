@@ -21,14 +21,24 @@ export function MyTeamsScreen() {
           {teamTexts.myTeams}
         </Text>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={teamTexts.addTeam}
-          onPress={() => router.push('/add-team')}
-          style={styles.button}
-        >
-          <Text style={styles.buttonText}>{teamTexts.addTeam}</Text>
-        </Pressable>
+        <View style={styles.buttonRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={teamTexts.addTeam}
+            onPress={() => router.push('/add-team')}
+            style={[styles.button, styles.rowButton]}
+          >
+            <Text style={styles.buttonText}>{teamTexts.addTeam}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={teamTexts.manageTeams}
+            onPress={() => router.push('/manage-teams')}
+            style={[styles.button, styles.rowButton]}
+          >
+            <Text style={styles.buttonText}>{teamTexts.manageTeams}</Text>
+          </Pressable>
+        </View>
 
         {state.status === 'loading' ? (
           <ActivityIndicator accessibilityLabel={teamTexts.loading} color={theme.blue} />
@@ -68,6 +78,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '600', color: theme.text },
   body: { fontSize: 16, color: theme.text },
   block: { gap: 8 },
+  buttonRow: { flexDirection: 'row', gap: 12 },
+  rowButton: { flex: 1 },
   error: { fontSize: 16, color: '#B00020' },
   button: {
     backgroundColor: theme.blue,
