@@ -46,7 +46,7 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
   const textStyle = team.active ? [styles.text, weight] : [styles.text, weight, styles.inactive];
 
   return (
-    <View style={styles.row}>
+    <View testID={`team-row-${team.id}`} style={styles.row}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -67,10 +67,10 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
 
 const styles = StyleSheet.create({
   row: {
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.blue,
-    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
     backgroundColor: theme.white,
   },
   header: {
