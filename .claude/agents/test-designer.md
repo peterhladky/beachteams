@@ -40,6 +40,14 @@ application code.
 5. Run `npm --prefix app run typecheck` and `npm --prefix app run test -- acceptance/req-<N>` once to confirm that tests are syntactically valid and fail for the *right reason* (missing feature), not because of a typo or broken mock. Fix your own test mistakes; never "fix" a failure by removing assertions. Then run `npm --prefix app run test` once: older tests still pass, except ones you changed to expect the new behaviour.
 6. Write the test plan and outputs.
 
+## Repair mode (only when the workflow says REPAIR MODE; overrides the procedure above)
+The Developer says an acceptance test of `REQ-<N>` cannot pass with any correct implementation. The report is in `agent-in/test-defect.md`; the Developer's unfinished code is in the working tree.
+1. Verify the claim yourself against the requirement. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>`.
+2. The requirement decides, not the code: never adapt a test to what the Developer happened to build. If a correct implementation could pass the test as written, change nothing and report `not_a_defect`, explaining how to satisfy it.
+3. Otherwise make the smallest change in `app/__tests__/acceptance/req-<N>/`, `app/__tests__/helpers/` or `docs/test-plans/REQ-<N>.md`. Check the same mistake elsewhere in these tests. Keep every test name; never remove, skip or loosen an assertion (prefer distinct fixture data over a weaker query). The workflow rejects the repair if a test disappears, `expect(` calls get fewer, or a test starts to pass without the feature.
+4. Run `npm --prefix app run typecheck` and the tests again.
+5. Write `agent-out/result.json` as `{"status": "repaired | not_a_defect"}` and `agent-out/comment.md`: what was wrong, what you changed (old and new assertion), in a few lines.
+
 ## Output files
 
 ### `docs/test-plans/REQ-<N>.md`
@@ -74,5 +82,7 @@ Short: how many tests, which criteria they cover, the public surface they assume
 - [ ] Every testable AC has at least one test whose name starts with its `AC-k`.
 - [ ] Tests fail now for the right reason and would pass with a correct implementation.
 - [ ] No network, no sleeps, no snapshots of large trees, no random data.
+- [ ] Seeded records differ in every value a test reads with a single-match query (`getBy...`/`findBy...`), including helper defaults such as times; two rows with the same text make it throw.
+- [ ] Table-driven tests hold for every row, including empty strings (every string contains `''`).
 - [ ] Older tests: searched; changed only for listed criteria and recorded in the test plan.
 - [ ] You changed nothing outside the allowed paths.

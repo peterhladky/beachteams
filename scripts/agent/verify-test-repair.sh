@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Decides, without any AI, whether an automatic acceptance test repair may be applied.
+#   verify-test-repair.sh baseline <issue> <state-dir>   BEFORE the Test Designer touches anything
+#   verify-test-repair.sh verify   <issue> <state-dir>   AFTER it
+# `verify` exits 0 only if ALL of these hold; otherwise 1, with the reasons in <state-dir>/verdict.md:
+#   - with the Developer's code, fewer tests fail than before and no test that passed fails now
+#   - no test disappeared, was renamed or is skipped; no fewer expect() calls; no new ignore directives
+#   - WITHOUT the Developer's code, no test passes that did not pass before (a repair must not
+#     turn a test into one that passes although the feature is missing)
+#   - typecheck and lint are not worse than before
+# Env (tests only): JEST_CMD <out.json> <pattern>, CHECK_CMD <typecheck|lint>. BASE_BRANCH default main.
+set -euo pipefail
+mode="${1:?baseline|verify}"; N="${2:?issue number}"; dir="${3:?state directory}"
+[[ "$N" =~ ^[0-9]+$ ]] || { echo "::error::invalid issue number '$N'" >&2; exit 2; }
+mkdir -p "$dir"; dir="$(cd "$dir" && pwd)"
+BASE_BRANCH="${BASE_BRANCH:-main}"
+own="app/__tests__/acceptance/req-$N"
+scope=("$own" app/__tests__/helpers)
+impl=(app/src app/app.json)
+
+run_jest() { # run_jest <out.json> [path pattern]
+  local out="$1"; shift
+  rm -f "$out"
+  if [ -n "${JEST_CMD:-}" ]; then "$JEST_CMD" "$out" "$@" || true
+  else npm --prefix app run test -- --ci "$@" --json --outputFile="$out" >"$out.log" 2>&1 || true; fi
+  jq -e '.testResults' "$out" >/dev/null 2>&1 || { echo "::error::jest produced no result ($out)" >&2; tail -n 30 "$out.log" >&2 || true; exit 2; }
+}
+run_check() { # run_check <typecheck|lint>: prints pass or fail
+  if [ -n "${CHECK_CMD:-}" ]; then "$CHECK_CMD" "$1" >/dev/null 2>&1 && echo pass || echo fail
+  else npm --prefix app run "$1" >/dev/null 2>&1 && echo pass || echo fail; fi
+}
+
+restore_impl() { git restore --source=HEAD --staged --worktree -- "${impl[@]}"; }
+run_without_impl() { # run_without_impl <out.json>: the requirement's tests against the code of the base branch
+  local base
+  base=$(git merge-base "origin/$BASE_BRANCH" HEAD)
+  trap restore_impl EXIT
+  git restore --source="$base" --staged --worktree -- "${impl[@]}"
+  run_jest "$1" "acceptance/req-$N/"
+  restore_impl
+  trap - EXIT
+}
+
+snapshot() { # snapshot <prefix>
+  run_jest "$dir/$1-impl.json"
+  run_without_impl "$dir/$1-noimpl.json"
+  run_check typecheck > "$dir/$1-typecheck"
+  run_check lint > "$dir/$1-lint"
+}
+
+if [ "$mode" = baseline ]; then snapshot before; echo "Baseline recorded in $dir"; exit 0; fi
+[ "$mode" = verify ] || { echo "::error::unknown mode '$mode'" >&2; exit 2; }
+[ -s "$dir/before-impl.json" ] || { echo "::error::no baseline in $dir" >&2; exit 2; }
+snapshot after
+
+# one row per test: {file, key, status, suite}; a suite that cannot run counts as one failed row
+rows='[.testResults[] | (.name | sub("^.*/app/__tests__/"; "")) as $f
+  | if ((.assertionResults // []) | length) == 0 and .status == "failed"
+    then {file: $f, key: ($f + " :: (suite cannot run)"), status: "failed", suite: true}
+    else (.assertionResults[] | {file: $f, key: ($f + " :: " + .fullName), status: .status, suite: false}) end]'
+for f in before-impl before-noimpl after-impl after-noimpl; do jq "$rows" "$dir/$f.json" > "$dir/$f.rows"; done
+
+reasons="$dir/verdict.md"; : > "$reasons"
+reject() { echo "- $1" >> "$reasons"; }
+list() { head -n 5 | sed 's/^/  - /'; }
+both() { jq -n -r --slurpfile b "$dir/$1.rows" --slurpfile a "$dir/$2.rows" "\$b[0] as \$b | \$a[0] as \$a | $3"; }
+
+changed=$(git status --porcelain --untracked-files=all -- "${scope[@]}")
+[ -n "$changed" ] || reject "no test or helper file was changed"
+
+bf=$(jq '[.[] | select(.status == "failed")] | length' "$dir/before-impl.rows")
+af=$(jq '[.[] | select(.status == "failed")] | length' "$dir/after-impl.rows")
+[ "$bf" -gt 0 ] || reject "nothing failed before the repair, so the reported defect could not be reproduced"
+[ "$bf" -eq 0 ] || [ "$af" -lt "$bf" ] || reject "failing tests with the Developer's code did not decrease (before $bf, after $af)"
+out=$(both before-impl after-impl '
+  ([$b[] | select(.suite) | .file]) as $broken
+  | ([$b[] | select(.status == "failed") | .key]) as $was
+  | $a[] | select(.status == "failed") | select(.key as $k | $was | index($k) | not)
+  | select(.file as $f | $broken | index($f) | not) | .key')
+[ -z "$out" ] || { reject "tests that did not fail before fail now:"; list <<<"$out" >> "$reasons"; }
+out=$(both before-impl after-impl '([$a[].key]) as $now | $b[] | select(.suite | not) | select(.key as $k | $now | index($k) | not) | .key')
+[ -z "$out" ] || { reject "tests were removed or renamed:"; list <<<"$out" >> "$reasons"; }
+bs=$(jq '[.[] | select(.status != "passed" and .status != "failed")] | length' "$dir/before-impl.rows")
+as=$(jq '[.[] | select(.status != "passed" and .status != "failed")] | length' "$dir/after-impl.rows")
+[ "$as" -le "$bs" ] || reject "tests are now skipped or pending"
+out=$(both before-noimpl after-noimpl '([$b[] | select(.status == "passed") | .key]) as $was | $a[] | select(.status == "passed") | select(.key as $k | $was | index($k) | not) | .key')
+[ -z "$out" ] || { reject "tests now pass although the feature is missing:"; list <<<"$out" >> "$reasons"; }
+
+count_head() { { git grep -h -o -E "$1" HEAD -- "${scope[@]}" || true; } | wc -l; }
+count_tree() { { grep -rhoE "$1" "${scope[@]}" 2>/dev/null || true; } | wc -l; }
+[ "$(count_tree 'expect\(')" -ge "$(count_head 'expect\(')" ] || reject "there are fewer expect() calls than before"
+ignores='\.(skip|only|todo|failing)\b|(^|[^A-Za-z_.])(xit|xdescribe|xtest|fit|fdescribe)\(|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck'
+[ "$(count_tree "$ignores")" -le "$(count_head "$ignores")" ] || reject "a skip/only marker or an ignore directive was added"
+
+for c in typecheck lint; do
+  if [ "$(cat "$dir/before-$c")" = pass ] && [ "$(cat "$dir/after-$c")" != pass ]; then reject "$c passed before and fails now"; fi
+done
+
+if [ -s "$reasons" ]; then echo "Repair REJECTED:"; cat "$reasons"; exit 1; fi
+echo "Repair accepted: failing tests $bf -> $af, no test weakened."
