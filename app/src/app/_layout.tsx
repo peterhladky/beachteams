@@ -30,6 +30,7 @@ function RootStack() {
         <Stack.Screen name="add-team" />
         <Stack.Screen name="manage-teams" />
         <Stack.Screen name="edit-team" />
+        <Stack.Screen name="add-members" />
       </Stack.Protected>
     </Stack>
   );

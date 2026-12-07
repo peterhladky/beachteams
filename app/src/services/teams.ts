@@ -317,6 +317,50 @@ export async function searchMembers(query: string, excludeIds: string[]): Promis
 }
 
 /**
+ * Finds app users that can be added to one team I own. The server also hides the owner and current members;
+ * it returns id and username only.
+ */
+export async function searchTeamCandidates(
+  teamId: string,
+  query: string,
+  excludeIds: string[],
+): Promise<SearchMembersResult> {
+  try {
+    const { data, error } = await client().rpc('search_team_candidates', {
+      p_team: teamId,
+      p_query: query,
+      p_exclude: excludeIds,
+    });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { id: string; username: string }[];
+    return { ok: true, members: rows.map((row) => ({ id: row.id, username: row.username })) };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+export type AddTeamMembersResult = { ok: true } | { ok: false };
+
+/** Adds the chosen people to a team. The server only allows the owner and fixes the role; the app sends team and ids only. */
+export async function addTeamMembers(teamId: string, memberIds: string[]): Promise<AddTeamMembersResult> {
+  try {
+    const { error } = await client().rpc('add_team_members', { p_team: teamId, p_member_ids: memberIds });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+/**
  * Saves a team with its members and external players. The owner and the member role are set by the
  * database function; the app sends only the ids of the chosen members and the external players list.
  */
