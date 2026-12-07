@@ -200,6 +200,10 @@ jobs:
         run: bash scripts/ci/test-phone-section.sh
       - name: Requirements result self-test
         run: bash scripts/ci/test-apply-re-result.sh
+      - name: Blocked-work and replaced-criteria self-test
+        run: bash scripts/ci/test-finish.sh
+      - name: Automatic test repair self-test
+        run: bash scripts/ci/test-test-repair.sh
 
   protected-paths:
     needs: resolve

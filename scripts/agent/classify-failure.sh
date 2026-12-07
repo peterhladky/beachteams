@@ -121,8 +121,11 @@ def redact:
    elif $status == "blocked" then "BLOCKED"
    elif ($attempts | length) == 0 then "NO_LOG"
    else "NONE" end) as $class
+| (($rj.blocker_type // "") | tostring) as $declared
 | (if $class == "BLOCKED" or $status == "blocked" then
-     (if $reason | test("not in app/package|missing|not installed|cannot install|agents cannot install|npx expo install|add (the )?(package|dependency)"; "i") then "missing_dep"
+     (if $declared == "test_defect" or $declared == "missing_dep" then $declared
+      elif $declared == "other" then ""
+      elif $reason | test("not in app/package|missing|not installed|cannot install|agents cannot install|npx expo install|add (the )?(package|dependency)"; "i") then "missing_dep"
       elif $reason | test("can never pass|cannot pass|cannot pass as written|contradict|impossible|wrong assertion|leftover|test (seems|looks|is) wrong|test designer must|acceptance tests? (are|is) (wrong|defective)|without await"; "i") then "test_defect"
       else "" end)
    else "" end) as $hint
@@ -207,12 +210,16 @@ if (.class == "NONE") and ((.denied | length) == 0) then empty else
        elif .class == "BLOCKED" and .hint == "missing_dep" then
          "install the named package inside `app/` with `npx expo install <pkg>`, commit package.json and the lockfile, then re-run the Developer."
        elif .class == "BLOCKED" and .hint == "test_defect" then
-         "an acceptance test looks wrong (see the agent text above); this is NOT a permission problem, ignore the denied commands. The Test Designer owns acceptance tests (HARD-RULES 4): either re-run it with the blocker text, or merge a human PR with the minimal test fix, then re-run the Developer."
+         "an acceptance test looks wrong (see the agent text above); this is NOT a permission problem, ignore the denied commands. " + (
+           if $repair == "started" then "Nothing to do: the Test Designer repairs it automatically and restarts the Developer; you review the change in the pull request (G3)."
+           elif $repair == "older" then "The test belongs to an older requirement, so changing it needs your approval: comment `Replaces: REQ-M AC-k - reason` on the issue and re-apply the label that starts the Test Designer."
+           elif $repair == "used" then "The automatic repair was already used for this requirement: merge a minimal test fix into the agent branch, then re-run the Developer."
+           else "Run Actions > agent-test-repair with this issue number (the Test Designer owns acceptance tests, HARD-RULES 4)." end)
        else
          "read the blocker above and answer it, then re-run."
        end)
    ] | join("\n"))
 end
 JQ
-jq -r "$MD" <<<"$report" 2>/dev/null || true
+jq -r --arg repair "${TEST_REPAIR:-}" "$MD" <<<"$report" 2>/dev/null || true
 exit 0

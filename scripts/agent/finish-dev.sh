@@ -33,7 +33,7 @@ save_blocked_work() {
     jq -r '.blocked_reason // "(no reason given)"' "$R" | sed -E 's/^## [Hh]uman gates/## (agent text) Human gates/'
     echo
     echo "## What to do"
-    echo "Resolve the reason above, then run Actions > agent-developer > Run workflow (issue number $N). It continues from this code. Do not use /fix on this PR."
+    echo "If the issue says an automatic test repair started, do nothing. Otherwise resolve the reason above, then run Actions > agent-developer > Run workflow (issue number $N). It continues from this code. Do not use /fix on this PR."
     echo
     echo "Refs #$N"
     echo
@@ -52,11 +52,36 @@ save_blocked_work() {
   saved=pr
 }
 
+# Can the pipeline repair this blocker itself? Sets repair: started (Test Designer dispatched),
+# used (budget spent), older (needs the owner's "Replaces:" approval) or "" (not a test defect).
+decide_test_repair() {
+  local hint reason used
+  repair=""
+  hint=$(bash scripts/agent/classify-failure.sh --json 2>/dev/null | jq -r '.hint // ""') || return 0
+  [ "$hint" = test_defect ] || return 0
+  reason=$(jq -r '.blocked_reason // ""' "$R" | head -c 4000)
+  if grep -qE 'Replaces:[[:space:]]*REQ-' <<<"$reason" \
+     || { grep -oE 'acceptance/req-[0-9]+' <<<"$reason" || true; } | grep -qvx "acceptance/req-$N"; then
+    repair=older; return 0
+  fi
+  # Without saved code the repair cannot be verified against an implementation.
+  case "$saved" in pr|branch) ;; *) return 0 ;; esac
+  used=$(git log --format=%s "origin/$BASE_BRANCH..HEAD" | grep -cx "test: repair acceptance tests for REQ-$N" || true)
+  if [ "$used" -ge "${MAX_TEST_REPAIRS:-1}" ]; then repair=used; return 0; fi
+  if dispatch agent-test-repair.yml -f "issue=$N" -f "reason=$reason"; then repair=started; fi
+  return 0
+}
+
 if [ "$status" = "blocked" ]; then
   save_blocked_work || echo "::warning::could not save all of the blocked work"
+  decide_test_repair
   msg=$(mktemp)
   {
-    echo "The Developer agent stopped and needs a human decision. **This requirement is not finished.**"
+    if [ "$repair" = started ]; then
+      echo "The Developer agent reports a defective acceptance test. **The Test Designer is repairing it automatically; you do not need to do anything.**"
+    else
+      echo "The Developer agent stopped and needs a human decision. **This requirement is not finished.**"
+    fi
     echo
     case "$saved" in
       pr) echo "The unfinished code is saved in draft PR #$pr (branch \`$branch\`). Do not merge it or apply its migrations yet." ;;
@@ -67,12 +92,15 @@ if [ "$status" = "blocked" ]; then
     echo
     jq -r '.blocked_reason // "(no reason given)"' "$R"
     if [ -s agent-out/pr-body.md ]; then echo; echo "---"; echo "Notes from the agent (not verified by the pipeline):"; echo; cat agent-out/pr-body.md; fi
-    echo
-    echo "When resolved, run the Developer again: Actions > agent-developer > Run workflow (issue number $N)."
-    echo "If instead a test has to change, post your answer here, then remove and re-add the label that starts the Test Designer (\`state:design-approved\`, or \`state:req-approved\` for low risk)."
+    if [ "$repair" != started ]; then
+      echo
+      echo "When resolved, run the Developer again: Actions > agent-developer > Run workflow (issue number $N)."
+      echo "If instead a test has to change, post your answer here, then remove and re-add the label that starts the Test Designer (\`state:design-approved\`, or \`state:req-approved\` for low risk)."
+    fi
   } > "$msg"
+  export TEST_REPAIR="$repair"
   failure_report_append "$msg"
-  label_add "$N" "state:needs-human"
+  if [ "$repair" = started ]; then label_rm "$N" state:needs-human; else label_add "$N" "state:needs-human"; fi
   comment "$N" "$msg"
   [ -z "$RUN_URL" ] || comment_text "$N" "Workflow run: $RUN_URL"
   exit 0
@@ -97,6 +125,9 @@ older=$(git diff --name-only --no-renames --diff-filter=MD "origin/$BASE_BRANCH.
 printf '%s\n' "$changed" | grep -qE '^app/package(-lock)?\.json$' && deps=true
 migs=$(printf '%s\n' "$changed" | grep -E '^supabase/migrations/.*\.sql$' || true)
 
+# Acceptance tests the pipeline repaired on this branch: the owner must see and accept them.
+repaired=$(git log --format= --name-only -E --grep="^test: repair acceptance tests for REQ-$N\$" "origin/$BASE_BRANCH..HEAD" | sed '/^$/d' | sort -u)
+
 body=$(mktemp)
 {
   if [ -s agent-out/pr-body.md ]; then
@@ -115,6 +146,7 @@ body=$(mktemp)
   if [ "$deps" = true ]; then echo "- **Dependencies changed** - read the package.json / lockfile diff carefully"; fi
   if [ -n "$migs" ]; then echo "- **SQL migrations in this PR** (apply to Supabase only after merge, by you):"; printf '%s\n' "$migs" | sed 's/^/  - `/; s/$/`/'; fi
   if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (allowed only for the criteria listed as replaced in #$N):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
+  if [ -n "$repaired" ]; then echo "- **Acceptance tests repaired automatically** (the Developer reported a defect, the Test Designer changed them; reason in #$N):"; printf '%s\n' "$repaired" | sed 's/^/  - `/; s/$/`/'; fi
   echo
   phone_prep_section "$branch"
   echo
@@ -124,6 +156,7 @@ body=$(mktemp)
   echo "- [ ] G4: I tested the acceptance criteria on a real phone (branch \`$branch\`)"
   echo "- [ ] G4: Any SQL migration was reviewed by me and will be applied by me after merge"
   if [ -n "$older" ]; then echo "- [ ] G3: I read the changes to older acceptance tests and accept them"; fi
+  if [ -n "$repaired" ]; then echo "- [ ] G3: I read the automatic acceptance test repair and accept it"; fi
 } > "$body"
 
 draft=()
