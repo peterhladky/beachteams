@@ -1,6 +1,14 @@
 import { useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { playTexts } from '../constants/playTexts';
@@ -27,11 +35,25 @@ export function PlayCalendarScreen() {
     return map;
   }, [state]);
 
+  // Swipe left = next month, swipe right = previous month.
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+        onPanResponderRelease: (_e, g) => {
+          if (g.dx <= -50) next();
+          else if (g.dx >= 50) previous();
+        },
+      }),
+    [previous, next],
+  );
+
   if (!focused) return null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} {...swipe.panHandlers}>
         <Text accessibilityRole="header" style={styles.title}>
           {playTexts.title}
         </Text>
@@ -84,49 +106,57 @@ export function PlayCalendarScreen() {
           </Text>
         ) : null}
 
-        <View style={styles.weekRow}>
-          {playTexts.weekdays.map((name) => (
-            <View key={name} style={styles.cellBox}>
-              <Text style={styles.weekday}>{name}</Text>
+        <View style={styles.calendar}>
+          <View style={styles.weekRow}>
+            {playTexts.weekdays.map((name) => (
+              <View key={name} style={[styles.cellBox, styles.headerCell]}>
+                <Text numberOfLines={1} style={styles.weekday}>
+                  {name}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {grid.map((week, weekIndex) => (
+            <View key={weekIndex} style={styles.weekRow}>
+              {week.map((day, dayIndex) => {
+                if (!day) return <View key={dayIndex} style={[styles.cellBox, styles.dayCell, styles.emptyCell]} />;
+                const date = `${month.year}-${pad(month.month)}-${pad(day.day)}`;
+                return (
+                  <View
+                    key={dayIndex}
+                    testID={`day-${date}`}
+                    style={[styles.cellBox, styles.dayCell, day.isToday ? styles.today : null]}
+                  >
+                    <Text
+                      accessibilityLabel={day.isToday ? `${day.day}, ${playTexts.today}` : undefined}
+                      style={[styles.dayNumber, day.isToday ? styles.todayNumber : null]}
+                    >
+                      {day.day}
+                    </Text>
+                    {(playsByDate.get(date) ?? []).map((play, index) => (
+                      <Pressable
+                        key={`${play.teamId}-${index}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Play at ${play.place} court ${play.court}, ${play.startTime} to ${play.endTime}`}
+                        onPress={() => setSelected(play)}
+                        style={styles.play}
+                      >
+                        <Text numberOfLines={1} style={styles.playText}>{`${play.place.slice(0, 3)} ${play.court}`}</Text>
+                        <Text numberOfLines={1} style={styles.playText}>
+                          {play.startTime}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.playText}>
+                          {play.endTime}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                );
+              })}
             </View>
           ))}
         </View>
-
-        {grid.map((week, weekIndex) => (
-          <View key={weekIndex} style={styles.weekRow}>
-            {week.map((day, dayIndex) => {
-              if (!day) return <View key={dayIndex} style={styles.cellBox} />;
-              const date = `${month.year}-${pad(month.month)}-${pad(day.day)}`;
-              return (
-                <View
-                  key={dayIndex}
-                  testID={`day-${date}`}
-                  style={[styles.cellBox, styles.dayCell, day.isToday ? styles.today : null]}
-                >
-                  <Text
-                    accessibilityLabel={day.isToday ? `${day.day}, ${playTexts.today}` : undefined}
-                    style={[styles.dayNumber, day.isToday ? styles.todayNumber : null]}
-                  >
-                    {day.day}
-                  </Text>
-                  {(playsByDate.get(date) ?? []).map((play, index) => (
-                    <Pressable
-                      key={`${play.teamId}-${index}`}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Play at ${play.place} court ${play.court}, ${play.startTime} to ${play.endTime}`}
-                      onPress={() => setSelected(play)}
-                      style={styles.play}
-                    >
-                      <Text style={styles.playText}>{`${play.place} ${play.court}`}</Text>
-                      <Text style={styles.playText}>{play.startTime}</Text>
-                      <Text style={styles.playText}>{play.endTime}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              );
-            })}
-          </View>
-        ))}
       </ScrollView>
 
       {selected ? (
@@ -141,8 +171,16 @@ export function PlayCalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.white },
-  content: { padding: 12, gap: 8 },
+  container: { flex: 1, backgroundColor: '#EAF0FB' },
+  // Extra top space keeps the calendar clear of the Expo Go settings button.
+  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 8, paddingTop: 72, paddingBottom: 24, gap: 12 },
+  calendar: {
+    backgroundColor: theme.white,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.inactiveTab,
+  },
   title: { fontSize: 24, fontWeight: '600', color: theme.text },
   body: { fontSize: 16, color: theme.text },
   block: { gap: 8 },
@@ -167,12 +205,23 @@ const styles = StyleSheet.create({
   },
   buttonText: { color: theme.white, fontSize: 16, fontWeight: '600' },
   weekRow: { flexDirection: 'row' },
-  cellBox: { flex: 1, flexBasis: 0 },
-  weekday: { fontSize: 12, fontWeight: '600', color: theme.text, textAlign: 'center' },
-  dayCell: { minHeight: 64, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.inactiveTab, padding: 2, gap: 2 },
-  today: { borderWidth: 2, borderColor: theme.blue },
+  // Equal flex columns with no intrinsic width: long text can never resize a day field.
+  cellBox: { flex: 1, flexBasis: 0, minWidth: 0, overflow: 'hidden' },
+  headerCell: { backgroundColor: theme.blue, paddingVertical: 8 },
+  weekday: { fontSize: 12, fontWeight: '600', color: theme.white, textAlign: 'center' },
+  // Every cell has the same right/bottom border and fixed height, so lines align week by week.
+  dayCell: {
+    height: 88,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.inactiveTab,
+    padding: 2,
+    gap: 2,
+  },
+  emptyCell: { backgroundColor: '#F5F7FC' },
+  today: { backgroundColor: '#FFF6CC' },
   dayNumber: { fontSize: 12, color: theme.text },
   todayNumber: { fontWeight: '800', textDecorationLine: 'underline' },
-  play: { backgroundColor: theme.blue, borderRadius: 4, padding: 2, minHeight: 24 },
+  play: { backgroundColor: theme.blue, borderRadius: 4, padding: 2, minHeight: 24, overflow: 'hidden' },
   playText: { fontSize: 10, color: theme.white },
 });
