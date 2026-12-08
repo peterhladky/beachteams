@@ -162,6 +162,7 @@ export function PlayCalendarScreen() {
       {selected ? (
         <PlayPlayersModal
           teamId={selected.teamId}
+          date={selected.date}
           title={`${selected.place} ${selected.court}, ${selected.startTime} - ${selected.endTime}`}
           onClose={() => setSelected(null)}
         />

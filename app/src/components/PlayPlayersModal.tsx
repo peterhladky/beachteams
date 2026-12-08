@@ -1,14 +1,50 @@
+import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { offerTexts } from '../constants/offerTexts';
 import { playTexts } from '../constants/playTexts';
 import { theme } from '../constants/theme';
 import { usePlayPlayers } from '../hooks/usePlayPlayers';
+import { isPastDay } from '../lib/offerValidation';
+import { ReplacementOfferForm } from './ReplacementOfferForm';
 
-type Props = { teamId: string; title: string; onClose: () => void };
+type Props = { teamId: string; date: string; title: string; onClose: () => void };
 
-/** Pop-up with the names of the players of one team. Mounted only while it is open. */
-export function PlayPlayersModal({ teamId, title, onClose }: Props) {
+/**
+ * Pop-up with the names of the players of one team. Mounted only while it is open.
+ * The replacement offer form is shown in this same Modal (nested modals are unreliable on iOS).
+ */
+export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
   const { state, retry } = usePlayPlayers(teamId);
+  const [formOpen, setFormOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const openForm = () => {
+    setSaved(false);
+    setFormOpen(true);
+  };
+  const handleSaved = () => {
+    setFormOpen(false);
+    setSaved(true);
+  };
+
+  if (formOpen) {
+    return (
+      <Modal transparent animationType="fade" onRequestClose={() => setFormOpen(false)}>
+        <View style={styles.backdrop}>
+          <View style={styles.card}>
+            <Text style={styles.subtitle}>{title}</Text>
+            <ReplacementOfferForm
+              teamId={teamId}
+              date={date}
+              onSaved={handleSaved}
+              onCancel={() => setFormOpen(false)}
+            />
+          </View>
+        </View>
+      </Modal>
+    );
+  }
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
@@ -55,6 +91,23 @@ export function PlayPlayersModal({ teamId, title, onClose }: Props) {
               : null}
           </ScrollView>
 
+          {saved ? (
+            <Text accessibilityRole="alert" style={styles.success}>
+              {offerTexts.saved}
+            </Text>
+          ) : null}
+
+          {!isPastDay(date) ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={offerTexts.callButton}
+              onPress={openForm}
+              style={styles.button}
+            >
+              <Text style={styles.buttonText}>{offerTexts.callButton}</Text>
+            </Pressable>
+          ) : null}
+
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={playTexts.close}
@@ -81,6 +134,7 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, color: theme.text },
   tag: { fontSize: 14, color: theme.text },
   error: { fontSize: 16, color: '#B00020' },
+  success: { fontSize: 16, color: theme.text, fontWeight: '600' },
   button: {
     backgroundColor: theme.blue,
     borderRadius: 8,
