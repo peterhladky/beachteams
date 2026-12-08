@@ -149,7 +149,7 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
     const sw = row.getByRole('switch', { name: /^Active/, hidden: true });
     expect(sw).toBeTruthy();
 
-    await fireEvent.press(row.getByRole('button', { name: /^Add members/, hidden: true }));
+    await fireEvent.press(row.getByRole('button', { name: /^Edit team/, hidden: true }));
     expect(screen).toHavePathname('/add-members');
   });
 

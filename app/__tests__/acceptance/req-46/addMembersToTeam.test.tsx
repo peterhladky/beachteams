@@ -35,7 +35,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const ADD_SLAVIA = /Add members.*Slávia/;
+const ADD_SLAVIA = /Edit team.*Slávia/;
 const TECHNICAL = /secret-detail|internal|TypeError|Network request failed|XX000/i;
 
 async function openManage() {
@@ -71,14 +71,15 @@ async function tapSave() {
 }
 
 const searchCalls = () => backend.rpc.mock.calls.filter(([name]) => name === 'search_team_candidates');
-const addCalls = () => backend.rpc.mock.calls.filter(([name]) => name === 'add_team_members');
+// REQ-47: Save sends additions through update_team_members (replaces add_team_members for the Save of this screen).
+const addCalls = () => backend.rpc.mock.calls.filter(([name]) => name === 'update_team_members');
 const membersOf = (id: string) => backend.state.teams.find((t) => t.id === id)?.member_ids;
 
 describe('REQ-46: Add app users as members to an existing owned team', () => {
   it('AC-1: every owned team row on Manage Teams has an add-members button, and pressing it opens the screen for that team', async () => {
     await openManage();
     expect(await screen.findByRole('button', { name: ADD_SLAVIA, hidden: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Add members.*Draždiak/, hidden: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Edit team.*Draždiak/, hidden: true })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: ADD_SLAVIA, hidden: true }));
     expect(await screen.findByLabelText('Members', { hidden: true })).toBeTruthy();
     expect(screen).toHavePathname('/add-members');
@@ -86,7 +87,7 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
   });
 
   it('AC-1: the search on the screen is made for the team whose button was pressed', async () => {
-    await openAdd(/Add members.*Draždiak/);
+    await openAdd(/Edit team.*Draždiak/);
     await search('an');
     expect(searchCalls().length).toBeGreaterThanOrEqual(1);
     for (const [, args] of searchCalls()) expect((args as Record<string, unknown>).p_team).toBe('a2');
@@ -195,7 +196,7 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
     expect(screen.getAllByRole('button', { name: 'Remove Anna', hidden: true })).toHaveLength(1);
     await tapSave();
     expect(addCalls()).toHaveLength(1);
-    const ids = (addCalls()[0][1] as { p_member_ids: string[] }).p_member_ids;
+    const ids = (addCalls()[0][1] as { p_add: string[] }).p_add;
     expect(ids).toEqual([ANNA.id]);
   });
 
@@ -208,9 +209,11 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
     await tapSave();
     expect(addCalls()).toHaveLength(1);
     const args = addCalls()[0][1] as Record<string, unknown>;
-    expect(Object.keys(args).sort()).toEqual(['p_member_ids', 'p_team']);
+    expect(Object.keys(args).sort()).toEqual(['p_add', 'p_remove_external', 'p_remove_users', 'p_team']);
     expect(args.p_team).toBe('a1');
-    expect([...(args.p_member_ids as string[])].sort()).toEqual([ANNA.id, ANTON.id]);
+    expect(args.p_remove_users).toEqual([]);
+    expect(args.p_remove_external).toEqual([]);
+    expect([...(args.p_add as string[])].sort()).toEqual([ANNA.id, ANTON.id]);
     expect(membersOf('a1')).toEqual([ME, MEMBER.id, ANNA.id, ANTON.id]);
     expect(membersOf('a2')).toEqual([ME]);
     await waitFor(() => expect(screen).toHavePathname('/manage-teams'));
@@ -312,15 +315,17 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
   it('AC-9: Manage Teams offers the add-members button only for teams I own', async () => {
     await openManage();
     await screen.findByRole('button', { name: ADD_SLAVIA, hidden: true });
-    expect(screen.queryByRole('button', { name: /Add members.*Patrónka/, hidden: true })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /^Add members/, hidden: true })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /Edit team.*Patrónka/, hidden: true })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Edit team/, hidden: true })).toHaveLength(2);
   });
 
   it('AC-9: an add-members request for a team I do not own is rejected and no member is added', async () => {
     const result = await addTeamMembers('p1', [ANNA.id]);
     expect(result.ok).toBe(false);
     expect(membersOf('p1')).toEqual([SOMEONE_ELSE, ME, 'u-x1', 'u-x2']);
-    const args = addCalls()[0][1] as Record<string, unknown>;
+    // The service `addTeamMembers` itself still talks to `add_team_members` (not replaced by REQ-47).
+    const direct = backend.rpc.mock.calls.filter(([name]) => name === 'add_team_members');
+    const args = direct[0][1] as Record<string, unknown>;
     expect(Object.keys(args).sort()).toEqual(['p_member_ids', 'p_team']);
   });
 });

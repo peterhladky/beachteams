@@ -41,7 +41,7 @@ export type TeamRecord = {
   externals?: ExternalRecord[];
 };
 
-export type ExternalRecord = { name: string; kind: 'email' | 'whatsapp'; value: string };
+export type ExternalRecord = { id?: string; name: string; kind: 'email' | 'whatsapp'; value: string };
 
 type Failure = false | 'reject' | 'error';
 type Result = { data: unknown; error: { message: string; code?: string } | null };
@@ -64,6 +64,8 @@ export function createTeamsBackend() {
     playersFailFor: [] as string[],
     /** Confirmed registered members by lower-cased e-mail -> user id (REQ-41 AC-6, matched by the server on save). */
     registeredEmails: {} as Record<string, string>,
+    /** `team_roster` fails (REQ-47): 'reject' = no network, 'error' = server error. */
+    rosterFails: false as Failure,
   };
 
   const rpc = jest.fn(async (name: string, args: CreateTeamArgs): Promise<Result> => {
@@ -112,6 +114,51 @@ export function createTeamsBackend() {
       const t = state.teams.find((x) => x.id === String(args.p_team));
       if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
       for (const id of (args.p_member_ids as string[] | undefined) ?? []) {
+        if (id !== ME && !t.member_ids.includes(id)) t.member_ids.push(id);
+      }
+      return { data: null, error: null };
+    }
+    if (name === 'team_roster') {
+      // Like the server function (docs/design/REQ-47.md): owner only; every member with id, kind, name and owner flag,
+      // owner first, then by name; no contact data.
+      if (state.rosterFails === 'reject') throw new TypeError('Network request failed');
+      if (state.rosterFails === 'error') {
+        return { data: null, error: { message: 'internal: roster-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      const nameOf = (id: string) =>
+        state.usernames[id] ?? state.directory.find((u) => u.id === id)?.username ?? `user-${id}`;
+      const rows = [
+        ...t.member_ids.map((id) => ({ id, kind: 'user', name: nameOf(id), is_owner: id === t.owner_id })),
+        ...(t.externals ?? []).map((e, i) => ({
+          id: e.id ?? `ext-${t.id}-${i}`,
+          kind: 'external',
+          name: e.name,
+          is_owner: false,
+        })),
+      ].sort((a, b) => {
+        if (a.is_owner !== b.is_owner) return a.is_owner ? -1 : 1;
+        return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+      });
+      return { data: rows, error: null };
+    }
+    if (name === 'update_team_members') {
+      // Like the server function (docs/design/REQ-47.md): only the owner (from the session) can change membership in
+      // one transaction; the owner can never be removed; ids of other teams are ignored.
+      if (state.saveFails === 'reject') throw new TypeError('Network request failed');
+      if (state.saveFails === 'error') {
+        return { data: null, error: { message: 'internal: update-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      const removeUsers = (args.p_remove_users as string[] | undefined) ?? [];
+      const removeExternal = (args.p_remove_external as string[] | undefined) ?? [];
+      const add = (args.p_add as string[] | undefined) ?? [];
+      if (removeUsers.includes(t.owner_id)) return { data: null, error: { message: 'owner cannot be removed' } };
+      t.member_ids = t.member_ids.filter((id) => !removeUsers.includes(id));
+      t.externals = (t.externals ?? []).filter((e, i) => !removeExternal.includes(e.id ?? `ext-${t.id}-${i}`));
+      for (const id of add) {
         if (id !== ME && !t.member_ids.includes(id)) t.member_ids.push(id);
       }
       return { data: null, error: null };
@@ -322,6 +369,7 @@ export function createTeamsBackend() {
       state.playersFails = false;
       state.playersFailFor = [];
       state.registeredEmails = {};
+      state.rosterFails = false;
       auth.__setSession(FAKE_SESSION);
       rpc.mockClear();
       from.mockClear();
