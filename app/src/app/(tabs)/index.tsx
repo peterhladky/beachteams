@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '../../components/PlaceholderScreen';
+import { PlayCalendarScreen } from '../../components/PlayCalendarScreen';
 
-export default function PlayCalendarScreen() {
-  return <PlaceholderScreen title="Play calendar" />;
+export default function PlayCalendarRoute() {
+  return <PlayCalendarScreen />;
 }
