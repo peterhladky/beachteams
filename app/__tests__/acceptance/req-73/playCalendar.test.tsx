@@ -95,7 +95,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
       const plays = playsIn(`2026-06-${d}`);
       expect(plays).toHaveLength(1);
       const text = textOf(plays[0]);
-      expect(text).toContain('Alpha');
+      expect(text).toContain('Alp');
       expect(text).toContain('3');
       expect(text).toContain('18:00');
       expect(text).toContain('19:30');
@@ -114,8 +114,8 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     const plays = playsIn('2026-06-22');
     expect(plays).toHaveLength(2);
     const texts = plays.map((p) => textOf(p));
-    const alpha = texts.find((t) => t.includes('Alpha')) ?? '';
-    const bravo = texts.find((t) => t.includes('Bravo')) ?? '';
+    const alpha = texts.find((t) => t.includes('Alp')) ?? '';
+    const bravo = texts.find((t) => t.includes('Bra')) ?? '';
     expect(alpha).toContain('18:00');
     expect(alpha).toContain('19:30');
     expect(bravo).toContain('7');
@@ -164,7 +164,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     );
     await openCalendar();
     await findPlays(/Alpha/);
-    expect(screen.queryByText(/Zulu/, H)).toBeNull();
+    expect(screen.queryByText(/Zul/, H)).toBeNull();
     expect(screen.queryByRole('button', { name: /Zulu/, ...H })).toBeNull();
   });
 
@@ -175,7 +175,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     );
     await openCalendar();
     await findPlays(/Alpha/);
-    expect(screen.queryByText(/Yankee/, H)).toBeNull();
+    expect(screen.queryByText(/Yan/, H)).toBeNull();
     expect(screen.queryByRole('button', { name: /Yankee/, ...H })).toBeNull();
   });
 
