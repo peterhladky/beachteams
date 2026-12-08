@@ -147,21 +147,14 @@ afterEach(() => {
 });
 
 describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', () => {
-  it('AC-1: the Play calendar screen is displayed at start with the text "Play calendar" in the centre', async () => {
+  it('AC-1: the Play calendar screen is displayed at start (REQ-73: it shows the calendar, no longer a centred text)', async () => {
     await openApp();
-    const title = titleOf('Play calendar');
-    expect(title).toBeTruthy();
     expect(getTab('Play calendar').props.accessibilityState?.selected).toBe(true);
     expect(getTab('My Teams').props.accessibilityState?.selected).toBeFalsy();
-    // centred: some ancestor up to the screen container centres its children on both axes
-    let centred = false;
-    let node: TestInstance | null = title.parent;
-    while (node && node.type !== 'RNSScreen') {
-      const s = StyleSheet.flatten(node.props.style);
-      if (s?.alignItems === 'center' && s?.justifyContent === 'center') centred = true;
-      node = node.parent;
-    }
-    expect(centred).toBe(true);
+    // REQ-73 AC-1 replaces the centred "Play calendar" text: the month calendar is shown instead
+    expect(await screen.findByRole('button', { name: 'Previous month', hidden: true })).toBeTruthy();
+    // the screen keeps its heading "Play calendar" (the other REQ-6 tests rely on it)
+    expect(titleOf('Play calendar')).toBeTruthy();
   });
 
   it('AC-2: the tab bar shows exactly four items in the order My Teams, Play calendar, My replacements, My profile', async () => {
@@ -202,7 +195,9 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     await fireEvent.press(getTab('My profile'));
     expect(titleOf('My profile')).toBeTruthy();
     await fireEvent.press(getTab('Play calendar'));
-    expect(titleOf('Play calendar')).toBeTruthy();
+    // REQ-73: returning shows the calendar (not only a screen title)
+    expect(await screen.findByRole('button', { name: 'Previous month', hidden: true })).toBeTruthy();
+    expect(getTab('Play calendar').props.accessibilityState?.selected).toBe(true);
   });
 
   it('AC-4: the selected tab is yellow #FFD100, the others a different colour', async () => {
@@ -252,7 +247,8 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
   it('AC-5: no text other than the screen name and the tab labels is shown', async () => {
     await openApp();
     // Only screens that are still placeholders. A screen with real content is covered by its own requirement.
-    for (const name of ['Play calendar', 'My replacements']) {
+    // REQ-73 replaced this criterion for the Play calendar screen, which now shows more than its name.
+    for (const name of ['My replacements']) {
       await fireEvent.press(getTab(name));
       const allowed = new Set<string>(TABS);
       // Icon glyphs are rendered as text by the icon font; they are not words and are ignored.
