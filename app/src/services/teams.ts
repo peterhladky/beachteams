@@ -360,6 +360,55 @@ export async function addTeamMembers(teamId: string, memberIds: string[]): Promi
   }
 }
 
+export type RosterEntry = { id: string; kind: 'user' | 'external'; name: string; isOwner: boolean };
+export type TeamRosterResult = { ok: true; roster: RosterEntry[] } | { ok: false };
+
+/** Current members of a team I own (ids, kind and name only; no contact details). */
+export async function getTeamRoster(teamId: string): Promise<TeamRosterResult> {
+  try {
+    const { data, error } = await client().rpc('team_roster', { p_team: teamId });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { id: string; kind: string; name: string; is_owner: boolean }[];
+    return {
+      ok: true,
+      roster: rows.map((row) => ({
+        id: row.id,
+        kind: row.kind === 'external' ? 'external' : 'user',
+        name: row.name,
+        isOwner: row.is_owner === true,
+      })),
+    };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
+export type TeamMemberChanges = { add: string[]; removeUsers: string[]; removeExternal: string[] };
+
+/** Adds and removes members in one request. The server only allows the owner and never removes the owner. */
+export async function updateTeamMembers(teamId: string, changes: TeamMemberChanges): Promise<AddTeamMembersResult> {
+  try {
+    const { error } = await client().rpc('update_team_members', {
+      p_team: teamId,
+      p_add: changes.add,
+      p_remove_users: changes.removeUsers,
+      p_remove_external: changes.removeExternal,
+    });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
 /**
  * Saves a team with its members and external players. The owner and the member role are set by the
  * database function; the app sends only the ids of the chosen members and the external players list.
