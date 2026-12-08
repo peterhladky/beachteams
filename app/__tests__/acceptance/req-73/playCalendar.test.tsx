@@ -46,6 +46,9 @@ async function openCalendar() {
   await screen.findByRole('button', { name: 'Previous month', ...H });
 }
 
+// A weekly team has one play per matching day, so several buttons match a place name by design.
+const findPlays = (name: RegExp) => screen.findAllByRole('button', { name, ...H });
+
 const cell = (date: string) => screen.getByTestId(`day-${date}`, H);
 const playsIn = (date: string) => within(cell(date)).queryAllByRole('button', H);
 const monthTitle = () => String(screen.getByTestId('month-title', H).props.children);
@@ -86,7 +89,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
   it('AC-2: an active team of mine shows a play with place, court, start and end time on each matching weekday', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', court: '3', start_time: '18:00:00', end_time: '19:30:00' }));
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     // Mondays of June 2026: 1, 8, 15, 22, 29
     for (const d of ['01', '08', '15', '22', '29']) {
       const plays = playsIn(`2026-06-${d}`);
@@ -107,7 +110,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
       playTeam({ id: 't2', place: 'Bravo', court: '7', start_time: '20:00:00', end_time: '21:15:00' }),
     );
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     const plays = playsIn('2026-06-22');
     expect(plays).toHaveLength(2);
     const texts = plays.map((p) => textOf(p));
@@ -123,20 +126,20 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
   it('AC-2: each play is a button with an accessible label naming place, court and times', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', court: '3' }));
     await openCalendar();
-    const play = await screen.findByRole('button', { name: /Alpha.*3.*18:00.*19:30/, ...H });
-    expect(play).toBeTruthy();
+    const plays = await findPlays(/Alpha.*3.*18:00.*19:30/);
+    expect(plays[0]).toBeTruthy();
   });
 
   it('AC-2: a team where I am only a player (not the owner) is shown as well', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', member_ids: [SOMEONE_ELSE, 'user-1'] }));
     await openCalendar();
-    expect(await screen.findByRole('button', { name: /Alpha/, ...H })).toBeTruthy();
+    expect((await findPlays(/Alpha/))[0]).toBeTruthy();
   });
 
   it('AC-3: no play appears before the season start or after the season end', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', season_start: '2026-06-10', season_end: '2026-06-23' }));
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(playsIn('2026-06-15')).toHaveLength(1);
     expect(playsIn('2026-06-22')).toHaveLength(1);
     expect(playsIn('2026-06-01')).toHaveLength(0);
@@ -147,7 +150,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
   it('AC-3: the first and the last day of the season are included', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', season_start: '2026-06-08', season_end: '2026-06-22' }));
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(playsIn('2026-06-08')).toHaveLength(1);
     expect(playsIn('2026-06-22')).toHaveLength(1);
     expect(playsIn('2026-06-01')).toHaveLength(0);
@@ -160,7 +163,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
       playTeam({ id: 't2', place: 'Zulu', member_ids: [SOMEONE_ELSE] }),
     );
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(screen.queryByText(/Zulu/, H)).toBeNull();
     expect(screen.queryByRole('button', { name: /Zulu/, ...H })).toBeNull();
   });
@@ -171,7 +174,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
       playTeam({ id: 't2', place: 'Yankee', active: false }),
     );
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(screen.queryByText(/Yankee/, H)).toBeNull();
     expect(screen.queryByRole('button', { name: /Yankee/, ...H })).toBeNull();
   });
@@ -179,7 +182,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
   it('AC-5: "Next month" and "Previous month" show the neighbouring month with its plays', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', weekday: 3 })); // Wednesdays
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(playsIn('2026-06-03')).toHaveLength(1);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Next month', ...H }));
@@ -229,7 +232,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
       t2: [{ name: 'Bruno', is_owner: true, is_external: false }],
     };
     await openCalendar();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
 
     await fireEvent.press(within(cell('2026-06-15')).getByRole('button', { name: /Alpha/, ...H }));
     expect(await screen.findByText('olivia', H)).toBeTruthy();
@@ -252,7 +255,8 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     backend.seed(playTeam({ id: 't1', place: 'Alpha' }));
     backend.state.namesFails = 'reject';
     await openCalendar();
-    await fireEvent.press(await screen.findByRole('button', { name: /Alpha/, ...H }));
+    await findPlays(/Alpha/);
+    await fireEvent.press(within(cell('2026-06-15')).getByRole('button', { name: /Alpha/, ...H }));
     expect(await screen.findByRole('button', { name: 'Close', ...H })).toBeTruthy();
     expect(await screen.findByText(/could not load/i, H)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
@@ -263,7 +267,8 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     backend.seed(playTeam({ id: 't1', place: 'Alpha' }));
     backend.state.names = { t1: [{ name: 'Zoe Extern', is_owner: false, is_external: true }] };
     await openCalendar();
-    await fireEvent.press(await screen.findByRole('button', { name: /Alpha/, ...H }));
+    await findPlays(/Alpha/);
+    await fireEvent.press(within(cell('2026-06-15')).getByRole('button', { name: /Alpha/, ...H }));
     await screen.findByText('Zoe Extern', H);
     expect(backend.from).not.toHaveBeenCalled();
   });
@@ -281,7 +286,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     await openCalendar();
     expect(await screen.findByText(/no plays this month/i, H)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Next month', ...H }));
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(screen.queryByText(/no plays this month/i, H)).toBeNull();
   });
 
@@ -295,7 +300,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     expect(await screen.findByLabelText(/loading/i, H)).toBeTruthy();
     expect(screen.queryByText(/no plays this month/i, H)).toBeNull();
     release();
-    await screen.findByRole('button', { name: /Alpha/, ...H });
+    await findPlays(/Alpha/);
     expect(screen.queryByLabelText(/loading/i, H)).toBeNull();
   });
 
@@ -310,7 +315,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
 
     backend.state.playsFails = false;
     await fireEvent.press(screen.getByRole('button', { name: 'Try again', ...H }));
-    expect(await screen.findByRole('button', { name: /Alpha/, ...H })).toBeTruthy();
+    expect((await findPlays(/Alpha/))[0]).toBeTruthy();
     expect(screen.queryByTestId('plays-error', H)).toBeNull();
     expect(backend.playsCalls().length).toBe(callsBefore + 1);
     expect(backend.playsCalls().at(-1)).toEqual([2026, 6]);
