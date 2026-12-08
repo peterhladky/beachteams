@@ -53,7 +53,7 @@ export function PlayCalendarScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content} {...swipe.panHandlers}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} {...swipe.panHandlers}>
         <Text accessibilityRole="header" style={styles.title}>
           {playTexts.title}
         </Text>
@@ -142,7 +142,7 @@ export function PlayCalendarScreen() {
                         onPress={() => setSelected(play)}
                         style={styles.play}
                       >
-                        <Text numberOfLines={1} style={styles.playText}>{`${play.place.slice(0, 3)} ${play.court}`}</Text>
+                        <Text numberOfLines={1} style={[styles.playText, styles.playPlace]}>{`${play.place.slice(0, 3)} ${play.court}`}</Text>
                         <Text numberOfLines={1} style={styles.playText}>
                           {play.startTime}
                         </Text>
@@ -171,7 +171,9 @@ export function PlayCalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EAF0FB' },
+  // Container stays white (REQ-6 AC-5); the light tint is applied to the scroll area below.
+  container: { flex: 1, backgroundColor: theme.white },
+  scroll: { flex: 1, backgroundColor: '#EAF0FB' },
   // Extra top space keeps the calendar clear of the Expo Go settings button.
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 8, paddingTop: 72, paddingBottom: 24, gap: 12 },
   calendar: {
@@ -222,6 +224,15 @@ const styles = StyleSheet.create({
   today: { backgroundColor: '#FFF6CC' },
   dayNumber: { fontSize: 12, color: theme.text },
   todayNumber: { fontWeight: '800', textDecorationLine: 'underline' },
-  play: { backgroundColor: theme.blue, borderRadius: 4, padding: 2, minHeight: 24, overflow: 'hidden' },
-  playText: { fontSize: 10, color: theme.white },
+  play: {
+    backgroundColor: theme.blue,
+    borderRadius: 4,
+    padding: 2,
+    minHeight: 24,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playText: { fontSize: 10, color: theme.white, textAlign: 'center' },
+  playPlace: { fontWeight: '700' },
 });
