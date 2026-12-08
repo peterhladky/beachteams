@@ -287,8 +287,9 @@ describe('REQ-80: Create and save a replacement offer from a play pop-up', () =>
   it('AC-5: pressing Save offer twice quickly saves only one offer', async () => {
     await openForm();
     await fireEvent.press(box(/Mia Member/));
-    await save();
-    await save();
+    const button = screen.getByRole('button', { name: 'Save offer', ...H });
+    await fireEvent.press(button);
+    await fireEvent.press(button);
     await screen.findByText(/offer saved/i, H);
     expect(offers.saves()).toHaveLength(1);
   });
