@@ -1,0 +1,113 @@
+export type OfferPlayer = {
+  userId: string | null;
+  externalId: string | null;
+  name: string;
+  isOwner: boolean;
+  isMe: boolean;
+  inOffer: boolean;
+};
+
+export type Candidate = { id: string; username: string };
+
+export type ListOfferPlayersResult = { ok: true; players: OfferPlayer[] } | { ok: false };
+export type ListCandidatesResult = { ok: true; candidates: Candidate[] } | { ok: false };
+export type SaveOfferResult = { ok: true } | { ok: false; reason: 'duplicate' | 'failed' };
+
+export type SaveOfferInput = {
+  teamId: string;
+  date: string; // YYYY-MM-DD
+  userIds: string[];
+  externalIds: string[];
+  charge: number | null;
+  recipientIds: string[];
+};
+
+type PlayerRow = {
+  user_id: string | null;
+  external_id: string | null;
+  name: string;
+  is_owner: boolean;
+  is_me: boolean;
+  in_offer: boolean;
+};
+
+type CandidateRow = { id: string; username: string };
+
+/** Development only: logs the error code and message. */
+function logDevError(err: unknown): void {
+  if (!__DEV__) return;
+  const { code, message } = (err ?? {}) as { code?: unknown; message?: unknown };
+  console.warn('[replacementOffers] failed', { code: code ?? null, message: message ?? String(err) });
+}
+
+function client() {
+  // Loaded on first use, like services/plays.ts, so the Supabase client cannot stop the app from opening.
+  const { getSupabase } = require('../lib/supabase') as typeof import('../lib/supabase');
+  return getSupabase();
+}
+
+/** All players of one team for one play date (names only), with a flag for "already in an offer". */
+export async function listOfferPlayers(teamId: string, date: string): Promise<ListOfferPlayersResult> {
+  try {
+    const { data, error } = await client().rpc('replacement_offer_players', { p_team: teamId, p_play_date: date });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as PlayerRow[];
+    return {
+      ok: true,
+      players: rows.map((row) => ({
+        userId: row.user_id,
+        externalId: row.external_id,
+        name: row.name,
+        isOwner: row.is_owner,
+        isMe: row.is_me,
+        inOffer: row.in_offer,
+      })),
+    };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
+/** Registered users that can be contacted (not players of the team). Only id and username are used. */
+export async function listReplacementCandidates(teamId: string): Promise<ListCandidatesResult> {
+  try {
+    const { data, error } = await client().rpc('replacement_candidates', { p_team: teamId });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as CandidateRow[];
+    return { ok: true, candidates: rows.map((row) => ({ id: row.id, username: row.username })) };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
+/** Saves one offer. No server message is ever returned to the caller. */
+export async function saveOffer(input: SaveOfferInput): Promise<SaveOfferResult> {
+  try {
+    const { error } = await client().rpc('create_replacement_offer', {
+      p_team: input.teamId,
+      p_play_date: input.date,
+      p_user_ids: input.userIds,
+      p_external_ids: input.externalIds,
+      p_charge: input.charge,
+      p_recipient_ids: input.recipientIds,
+    });
+    if (error) {
+      logDevError(error);
+      const { code, message } = error as { code?: unknown; message?: unknown };
+      const duplicate = code === '23505' || (typeof message === 'string' && /already in an offer/i.test(message));
+      return { ok: false, reason: duplicate ? 'duplicate' : 'failed' };
+    }
+    return { ok: true };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false, reason: 'failed' };
+  }
+}
