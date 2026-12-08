@@ -31,7 +31,7 @@ const teamA = () =>
 const teamB = () =>
   team({ id: 'a2', place: 'Draždiak', court: '1', season: 'winter', year: 2025, member_ids: [ME], weekday: 3 });
 const teamC = () =>
-  team({ id: 'p1', place: 'Patrónka', court: '2', owner_id: SOMEONE_ELSE, member_ids: [SOMEONE_ELSE, ME, 'u-x1'] });
+  team({ id: 'p1', place: 'Patrónka', court: '2', owner_id: SOMEONE_ELSE, member_ids: [SOMEONE_ELSE, ME, 'u-x1', 'u-x2'] }); // 4 players: differs from team A's 3 and 2
 
 let alertSpy: jest.SpyInstance;
 
@@ -381,7 +381,7 @@ describe('REQ-47: Remove members from a team via Edit team screen', () => {
   it('AC-8: removing a member of a team I do not own is rejected and nobody is removed', async () => {
     const result = await updateTeamMembers('p1', { add: [], removeUsers: ['u-x1'], removeExternal: [] });
     expect(result.ok).toBe(false);
-    expect(membersOf('p1')).toEqual([SOMEONE_ELSE, ME, 'u-x1']);
+    expect(membersOf('p1')).toEqual([SOMEONE_ELSE, ME, 'u-x1', 'u-x2']);
     const args = updateCalls()[0][1] as Record<string, unknown>;
     expect(args).toEqual({ p_team: 'p1', p_add: [], p_remove_users: ['u-x1'], p_remove_external: [] });
   });
