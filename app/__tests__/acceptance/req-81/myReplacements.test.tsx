@@ -22,6 +22,9 @@ type Row = {
   court: string;
   start_time: string;
   end_time: string;
+  places_total: number;
+  places_taken: number;
+  i_hold_place: boolean;
   players: PlayerRow[];
   [extra: string]: unknown;
 };
@@ -60,6 +63,9 @@ const row = (over: Partial<Row> = {}): Row => ({
   court: '3',
   start_time: '18:00:00',
   end_time: '20:00:00',
+  places_total: 2,
+  places_taken: 0,
+  i_hold_place: false,
   players: [
     { name: 'Olivia Owner', is_owner: true, is_external: false, needs_replacement: false },
     { name: 'Mia Member', is_owner: false, is_external: false, needs_replacement: true },
@@ -243,12 +249,11 @@ describe('REQ-81: Show replacement offers on My replacements for selected player
     expect(screen.queryByTestId('offer-card-first', H)).toBeNull();
   });
 
-  it('AC-8: the tab has no apply button and no pull-to-refresh', async () => {
+  it('AC-8: the tab has no pull-to-refresh (REQ-82 replaces the "no apply button" part)', async () => {
     serve([row()]);
     await openTab();
     await card('o1');
-    expect(screen.queryByRole('button', { name: /appl(y|ication)|join|accept/i, ...H })).toBeNull();
-    expect(screen.queryByText(/^apply/i, H)).toBeNull();
+    expect(screen.queryByRole('button', { name: /join|accept/i, ...H })).toBeNull();
     const refresh = screen.container.queryAll(
       (n) => /refresh/i.test(String(n.type)) || n.props?.refreshControl !== undefined,
     );
