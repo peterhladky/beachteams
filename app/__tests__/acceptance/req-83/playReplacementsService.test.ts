@@ -5,32 +5,32 @@ const fs = require('fs') as {
   readFileSync(file: string, encoding: string): string;
 };
 
-const rpc = jest.fn();
-jest.mock('../../../src/lib/supabase', () => ({ getSupabase: () => ({ rpc }) }));
+const mockRpc = jest.fn();
+jest.mock('../../../src/lib/supabase', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
 
 import { listPlayReplacements } from '../../../src/services/plays';
 
 beforeEach(() => {
-  rpc.mockReset();
+  mockRpc.mockReset();
 });
 
 describe('REQ-83: Show accepted replacement players in the play pop-up (service and database function)', () => {
   it('AC-1: listPlayReplacements calls play_replacements with team and date and returns the names', async () => {
-    rpc.mockResolvedValue({ data: [{ name: 'Rita Replace' }, { name: 'Ralf Relief' }], error: null });
+    mockRpc.mockResolvedValue({ data: [{ name: 'Rita Replace' }, { name: 'Ralf Relief' }], error: null });
     const result = await listPlayReplacements('t1', '2026-06-22');
-    expect(rpc).toHaveBeenCalledWith('play_replacements', { p_team: 't1', p_play_date: '2026-06-22' });
+    expect(mockRpc).toHaveBeenCalledWith('play_replacements', { p_team: 't1', p_play_date: '2026-06-22' });
     expect(result).toEqual({ ok: true, names: ['Rita Replace', 'Ralf Relief'] });
   });
 
   it('AC-2: an empty result is ok with no names', async () => {
-    rpc.mockResolvedValue({ data: [], error: null });
+    mockRpc.mockResolvedValue({ data: [], error: null });
     expect(await listPlayReplacements('t1', '2026-06-22')).toEqual({ ok: true, names: [] });
-    rpc.mockResolvedValue({ data: null, error: null });
+    mockRpc.mockResolvedValue({ data: null, error: null });
     expect(await listPlayReplacements('t1', '2026-06-22')).toEqual({ ok: true, names: [] });
   });
 
   it('AC-3: only the name of each row is returned, nothing else', async () => {
-    rpc.mockResolvedValue({
+    mockRpc.mockResolvedValue({
       data: [{ name: 'Rita Replace', user_id: 'u1', email: 'r@example.com', charge: 5 }],
       error: null,
     });
@@ -38,9 +38,9 @@ describe('REQ-83: Show accepted replacement players in the play pop-up (service 
   });
 
   it('AC-7: an error result or a thrown error is { ok: false }', async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: 'boom', code: 'XX000' } });
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom', code: 'XX000' } });
     expect(await listPlayReplacements('t1', '2026-06-22')).toEqual({ ok: false });
-    rpc.mockRejectedValue(new TypeError('Network request failed'));
+    mockRpc.mockRejectedValue(new TypeError('Network request failed'));
     expect(await listPlayReplacements('t1', '2026-06-22')).toEqual({ ok: false });
   });
 
