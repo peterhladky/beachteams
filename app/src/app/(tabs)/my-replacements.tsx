@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '../../components/PlaceholderScreen';
+import { MyReplacementsScreen } from '../../components/MyReplacementsScreen';
 
-export default function MyReplacementsScreen() {
-  return <PlaceholderScreen title="My replacements" />;
+export default function MyReplacementsRoute() {
+  return <MyReplacementsScreen />;
 }

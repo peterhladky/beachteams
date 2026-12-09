@@ -88,6 +88,71 @@ export async function listReplacementCandidates(teamId: string): Promise<ListCan
   }
 }
 
+export type MyOfferPlayer = { name: string; isOwner: boolean; isExternal: boolean; needsReplacement: boolean };
+
+export type MyOffer = {
+  id: string;
+  playDate: string; // YYYY-MM-DD
+  charge: number | null;
+  season: string;
+  year: number;
+  place: string;
+  court: string;
+  startTime: string;
+  endTime: string;
+  players: MyOfferPlayer[];
+};
+
+export type ListMyOffersResult = { ok: true; offers: MyOffer[] } | { ok: false };
+
+type MyOfferRow = {
+  offer_id: string;
+  play_date: string;
+  charge: number | string | null;
+  season: string;
+  year: number;
+  place: string;
+  court: string;
+  start_time: string;
+  end_time: string;
+  players: { name: string; is_owner: boolean; is_external: boolean; needs_replacement: boolean }[] | null;
+};
+
+/** Offers meant for the logged-in member (the server decides which). Names only, never contact data. */
+export async function listMyReplacementOffers(): Promise<ListMyOffersResult> {
+  try {
+    const { data, error } = await client().rpc('my_replacement_offers');
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as MyOfferRow[];
+    return {
+      ok: true,
+      offers: rows.map((row) => ({
+        id: row.offer_id,
+        playDate: row.play_date,
+        charge: row.charge === null || row.charge === undefined ? null : Number(row.charge),
+        season: row.season,
+        year: row.year,
+        place: row.place,
+        court: row.court,
+        startTime: row.start_time,
+        endTime: row.end_time,
+        players: (row.players ?? []).map((p) => ({
+          name: p.name,
+          isOwner: p.is_owner,
+          isExternal: p.is_external,
+          needsReplacement: p.needs_replacement,
+        })),
+      })),
+    };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
 /** Saves one offer. No server message is ever returned to the caller. */
 export async function saveOffer(input: SaveOfferInput): Promise<SaveOfferResult> {
   try {

@@ -1,0 +1,47 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { offerTexts } from '../constants/offerTexts';
+import { theme } from '../constants/theme';
+import { formatCharge, formatPlaceCourt, formatPlayDate, formatSeason, formatTimeRange } from '../lib/teamFormat';
+import type { MyOffer } from '../services/replacementOffers';
+
+/** One offer meant for the member. Read-only; names only, never contact data. */
+export function ReplacementOfferCard({ offer }: { offer: MyOffer }) {
+  return (
+    <View testID={`offer-card-${offer.id}`} style={styles.card}>
+      <Text style={styles.team}>Team {formatSeason(offer.season, offer.year)}</Text>
+      <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
+      <Text style={styles.line}>{formatPlayDate(offer.playDate)}</Text>
+      <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
+      <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
+      <View style={styles.players}>
+        {offer.players.map((player, index) => (
+          <View key={`${index}-${player.name}`} testID={`offer-player-${offer.id}-${index}`} style={styles.player}>
+            <Text style={styles.name}>{player.name}</Text>
+            {player.isOwner ? <Text style={styles.tag}>{offerTexts.owner}</Text> : null}
+            {player.needsReplacement ? <Text style={styles.mark}>{offerTexts.needsReplacement}</Text> : null}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderWidth: 1, borderColor: '#C9CED6', borderRadius: 8, padding: 12, gap: 4 },
+  team: { fontSize: 18, fontWeight: '600', color: theme.text },
+  line: { fontSize: 16, color: theme.text },
+  players: { marginTop: 8, gap: 6 },
+  player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  name: { fontSize: 16, color: theme.text, flexShrink: 1 },
+  tag: { fontSize: 14, color: theme.text },
+  mark: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#8A1C00',
+    backgroundColor: '#FDE7E1',
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+});

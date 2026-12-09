@@ -29,6 +29,18 @@ export function formatPlayers(count: number): string {
   return `${count} ${count === 1 ? 'player' : 'players'}`;
 }
 
+/** "2026-06-22" -> "Mon 22.06.2026" (no time-zone conversion). */
+export function formatPlayDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const weekday = ((new Date(y, m - 1, d, 12).getDay() + 6) % 7) + 1;
+  return `${formatWeekday(weekday)} ${pad(d)}.${pad(m)}.${y}`;
+}
+
+/** 12.5 -> "12.50 EUR". */
+export function formatCharge(amount: number): string {
+  return `${amount.toFixed(2)} EUR`;
+}
+
 /** Local time of a Date as "HH:MM". */
 export function timeFromDate(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;

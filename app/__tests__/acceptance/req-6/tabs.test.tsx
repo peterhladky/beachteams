@@ -248,7 +248,11 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     await openApp();
     // Only screens that are still placeholders. A screen with real content is covered by its own requirement.
     // REQ-73 replaced this criterion for the Play calendar screen, which now shows more than its name.
-    for (const name of ['My replacements']) {
+    // REQ-81 replaced it for My replacements (offers, empty text, error and loading states): only its
+    // screen name is still checked there; the "no other text" check applies to no remaining placeholder.
+    await fireEvent.press(getTab('My replacements'));
+    expect(titleOf('My replacements')).toBeTruthy();
+    for (const name of [] as string[]) {
       await fireEvent.press(getTab(name));
       const allowed = new Set<string>(TABS);
       // Icon glyphs are rendered as text by the icon font; they are not words and are ignored.
