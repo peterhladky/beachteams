@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { offerTexts } from '../constants/offerTexts';
 import { theme } from '../constants/theme';
@@ -6,7 +6,17 @@ import { formatCharge, formatPlaceCourt, formatPlayDate, formatSeason, formatTim
 import type { MyOffer } from '../services/replacementOffers';
 
 /** One offer meant for the member. Read-only; names only, never contact data. */
-export function ReplacementOfferCard({ offer }: { offer: MyOffer }) {
+export function ReplacementOfferCard({
+  offer,
+  onApply,
+  onWithdraw,
+  busy,
+}: {
+  offer: MyOffer;
+  onApply: () => void;
+  onWithdraw: () => void;
+  busy: boolean;
+}) {
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
       <Text style={styles.team}>Team {formatSeason(offer.season, offer.year)}</Text>
@@ -23,6 +33,33 @@ export function ReplacementOfferCard({ offer }: { offer: MyOffer }) {
           </View>
         ))}
       </View>
+      <Text style={styles.places}>{offerTexts.placesTaken(offer.placesTaken, offer.placesTotal)}</Text>
+      {offer.iHoldPlace ? (
+        <>
+          <Text style={styles.holding}>{offerTexts.youHavePlace}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={offerTexts.takeBack}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onWithdraw}
+            style={[styles.button, busy ? styles.buttonBusy : null]}
+          >
+            <Text style={styles.buttonText}>{offerTexts.takeBack}</Text>
+          </Pressable>
+        </>
+      ) : offer.placesTaken < offer.placesTotal ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={offerTexts.apply}
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={onApply}
+          style={[styles.button, busy ? styles.buttonBusy : null]}
+        >
+          <Text style={styles.buttonText}>{offerTexts.apply}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -31,6 +68,19 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#C9CED6', borderRadius: 8, padding: 12, gap: 4 },
   team: { fontSize: 18, fontWeight: '600', color: theme.text },
   line: { fontSize: 16, color: theme.text },
+  places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8 },
+  holding: { fontSize: 16, fontWeight: '600', color: theme.text },
+  button: {
+    backgroundColor: theme.blue,
+    borderRadius: 8,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  buttonBusy: { opacity: 0.5 },
+  buttonText: { color: theme.white, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   players: { marginTop: 8, gap: 6 },
   player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   name: { fontSize: 16, color: theme.text, flexShrink: 1 },

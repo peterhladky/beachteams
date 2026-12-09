@@ -10,7 +10,7 @@ import { ReplacementOfferCard } from './ReplacementOfferCard';
 export function MyReplacementsScreen() {
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
-  const { state, retry } = useMyReplacementOffers();
+  const { state, retry, apply, withdraw, busyOfferId, notice } = useMyReplacementOffers();
   if (!focused) return null;
 
   return (
@@ -44,7 +44,23 @@ export function MyReplacementsScreen() {
           <Text style={styles.body}>{offerTexts.offersEmpty}</Text>
         ) : null}
 
-        {state.status === 'ready' ? state.offers.map((offer) => <ReplacementOfferCard key={offer.id} offer={offer} />) : null}
+        {notice ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {notice}
+          </Text>
+        ) : null}
+
+        {state.status === 'ready'
+          ? state.offers.map((offer) => (
+              <ReplacementOfferCard
+                key={offer.id}
+                offer={offer}
+                busy={busyOfferId !== null}
+                onApply={() => apply(offer)}
+                onWithdraw={() => void withdraw(offer.id)}
+              />
+            ))
+          : null}
       </ScrollView>
     </SafeAreaView>
   );

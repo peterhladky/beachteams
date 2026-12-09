@@ -28,4 +28,13 @@ export const offerTexts = {
   noCharge: 'No charge',
   needsReplacement: 'Needs replacement',
   owner: 'Owner',
+  placesTaken: (taken: number, total: number) => `${taken} of ${total} places taken`,
+  youHavePlace: 'You have a place',
+  apply: 'Apply',
+  takeBack: 'Take back my application',
+  confirmTitle: 'Apply for this offer?',
+  confirmCharge: (chargeText: string) => `Charge: ${chargeText}`,
+  applyFailed: 'Could not apply. Please try again.',
+  withdrawFailed: 'Could not take back your application. Please try again.',
+  offerFull: 'This offer is already full.',
 } as const;
