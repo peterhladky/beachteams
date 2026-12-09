@@ -21,4 +21,11 @@ export const offerTexts = {
   saveError: 'Could not save the offer. Please try again.',
   duplicate: 'One of the players is already in an offer for this play. Please close the form and open it again.',
   saved: 'Offer saved.',
+  myReplacements: 'My replacements',
+  offersLoading: 'Loading replacement offers',
+  offersEmpty: 'No replacement offers for you right now.',
+  offersLoadError: 'Could not load the replacement offers. Please check your connection and try again.',
+  noCharge: 'No charge',
+  needsReplacement: 'Needs replacement',
+  owner: 'Owner',
 } as const;
