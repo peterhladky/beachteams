@@ -101,6 +101,9 @@ export type MyOffer = {
   startTime: string;
   endTime: string;
   players: MyOfferPlayer[];
+  placesTotal: number;
+  placesTaken: number;
+  iHoldPlace: boolean;
 };
 
 export type ListMyOffersResult = { ok: true; offers: MyOffer[] } | { ok: false };
@@ -116,6 +119,9 @@ type MyOfferRow = {
   start_time: string;
   end_time: string;
   players: { name: string; is_owner: boolean; is_external: boolean; needs_replacement: boolean }[] | null;
+  places_total: number;
+  places_taken: number;
+  i_hold_place: boolean;
 };
 
 /** Offers meant for the logged-in member (the server decides which). Names only, never contact data. */
@@ -145,8 +151,46 @@ export async function listMyReplacementOffers(): Promise<ListMyOffersResult> {
           isExternal: p.is_external,
           needsReplacement: p.needs_replacement,
         })),
+        placesTotal: Number(row.places_total ?? 0),
+        placesTaken: Number(row.places_taken ?? 0),
+        iHoldPlace: row.i_hold_place === true,
       })),
     };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
+export type ApplyResult = { ok: true } | { ok: false; reason: 'full' | 'failed' };
+export type WithdrawResult = { ok: true } | { ok: false };
+
+/** Applies for one place. The server decides if one is free. No server message is returned. */
+export async function applyForOffer(offerId: string): Promise<ApplyResult> {
+  try {
+    const { data, error } = await client().rpc('apply_for_replacement_offer', { p_offer: offerId });
+    if (error) {
+      logDevError(error);
+      return { ok: false, reason: 'failed' };
+    }
+    if (data === 'applied') return { ok: true };
+    if (data === 'full') return { ok: false, reason: 'full' };
+    return { ok: false, reason: 'failed' };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/** Takes back the caller's own application. */
+export async function withdrawApplication(offerId: string): Promise<WithdrawResult> {
+  try {
+    const { error } = await client().rpc('withdraw_replacement_application', { p_offer: offerId });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true };
   } catch (err) {
     logDevError(err);
     return { ok: false };
