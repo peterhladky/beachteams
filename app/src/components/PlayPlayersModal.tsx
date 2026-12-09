@@ -5,6 +5,7 @@ import { offerTexts } from '../constants/offerTexts';
 import { playTexts } from '../constants/playTexts';
 import { theme } from '../constants/theme';
 import { usePlayPlayers } from '../hooks/usePlayPlayers';
+import { usePlayReplacements } from '../hooks/usePlayReplacements';
 import { isPastDay } from '../lib/offerValidation';
 import { ReplacementOfferForm } from './ReplacementOfferForm';
 
@@ -16,6 +17,7 @@ type Props = { teamId: string; date: string; title: string; onClose: () => void 
  */
 export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
   const { state, retry } = usePlayPlayers(teamId);
+  const replacements = usePlayReplacements(teamId, date);
   const [formOpen, setFormOpen] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -89,6 +91,33 @@ export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
                   </View>
                 ))
               : null}
+
+            {state.status === 'ready' && replacements.state.status === 'ready'
+              ? replacements.state.names.map((name, index) => (
+                  <View key={`r-${index}-${name}`} style={styles.playerRow}>
+                    <Text accessibilityLabel={playTexts.replacementLabel} style={styles.tag}>
+                      {playTexts.replacementMarker}
+                    </Text>
+                    <Text style={styles.body}>{name}</Text>
+                  </View>
+                ))
+              : null}
+
+            {state.status === 'ready' && replacements.state.status === 'error' ? (
+              <View style={styles.block}>
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {playTexts.replacementsError}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={playTexts.tryAgain}
+                  onPress={replacements.retry}
+                  style={styles.button}
+                >
+                  <Text style={styles.buttonText}>{playTexts.tryAgain}</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </ScrollView>
 
           {saved ? (

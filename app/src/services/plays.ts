@@ -65,6 +65,24 @@ export async function listPlays(year: number, month: number): Promise<ListPlaysR
   }
 }
 
+export type ListPlayReplacementsResult = { ok: true; names: string[] } | { ok: false };
+
+/** Display names of the members who hold a place in a replacement offer for one play (names only). */
+export async function listPlayReplacements(teamId: string, date: string): Promise<ListPlayReplacementsResult> {
+  try {
+    const { data, error } = await client().rpc('play_replacements', { p_team: teamId, p_play_date: date });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { name: string }[];
+    return { ok: true, names: rows.map((row) => row.name) };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
 /** Names of the players of one team (names only, no contact details). */
 export async function listPlayNames(teamId: string): Promise<ListPlayNamesResult> {
   try {
