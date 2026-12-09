@@ -59,6 +59,10 @@ export function createPlaysBackend() {
     playsFails: false as Failure,
     /** `play_player_names` fails. */
     namesFails: false as Failure,
+    /** `play_replacements` rows by `<team id>|<YYYY-MM-DD>`: display names of everyone holding a place (REQ-83). */
+    replacements: {} as Record<string, string[]>,
+    /** `play_replacements` fails (REQ-83). */
+    replacementsFails: false as Failure,
     /** When set, `my_plays` waits for this promise before answering (loading state). */
     playsGate: null as Promise<void> | null,
   };
@@ -102,6 +106,16 @@ export function createPlaysBackend() {
       if (!team || !team.member_ids.includes(ME)) return { data: [], error: null };
       return { data: state.names[team.id] ?? [], error: null };
     }
+    if (name === 'play_replacements') {
+      if (state.replacementsFails === 'reject') throw new TypeError('Network request failed');
+      if (state.replacementsFails === 'error') {
+        return { data: null, error: { message: 'internal: replacements-secret-detail', code: 'XX000' } };
+      }
+      const team = state.teams.find((t) => t.id === args.p_team);
+      if (!team || !team.member_ids.includes(ME)) return { data: [], error: null };
+      const names = state.replacements[`${String(args.p_team)}|${String(args.p_play_date)}`] ?? [];
+      return { data: names.map((n) => ({ name: n })), error: null };
+    }
     return { data: null, error: { message: `unknown function ${name}`, code: '42883' } };
   });
 
@@ -122,6 +136,8 @@ export function createPlaysBackend() {
       state.names = {};
       state.playsFails = false;
       state.namesFails = false;
+      state.replacements = {};
+      state.replacementsFails = false;
       state.playsGate = null;
       rpc.mockClear();
       from.mockClear();
