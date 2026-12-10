@@ -31,3 +31,15 @@ None. Only the shared helper `app/__tests__/helpers/playsMock.ts` was extended: 
 ## Mocks and fixtures
 - `playsMock.ts`: `backend.state.replacements['<team>|<YYYY-MM-DD>'] = ['Name', ...]`, `backend.state.replacementsFails = 'reject' | 'error'`. The fake returns nothing for teams the user is not a member of.
 - Fixed "today" 2026-06-15 (Monday); team `t1` plays on Mondays: past 2026-06-08, future 2026-06-22.
+
+## Amendment: replacement players who are not in the team (design section 0)
+| AC | Test file | What it checks | Type |
+|---|---|---|---|
+| AC-9 | req-83/replacementPlayer.test.tsx, replacementPlayerService.test.ts | only the held play is in the calendar; the row is marked as a replacement | screen, unit |
+| AC-10 | same two files | pop-up lists team players and "(R)" me; the play date is sent only for a replacement player | screen, unit |
+| AC-11 | req-83/replacementPlayer.test.tsx | no "Call for replacement" button | screen |
+| AC-6, AC-12 | req-83/replacementPlayerService.test.ts | both functions answer only members or the holder for that team and date | migration text |
+
+`playsMock.ts` gained `backend.state.holding = ['<team>|<YYYY-MM-DD>']`. No existing test was changed.
+
+Manual check with a non-member account that holds a place: the play appears only on its date, the pop-up lists the team players and "(R)" name, no "Call for replacement"; after taking the place back, the play is gone.

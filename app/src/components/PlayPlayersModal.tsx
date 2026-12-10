@@ -9,14 +9,21 @@ import { usePlayReplacements } from '../hooks/usePlayReplacements';
 import { isPastDay } from '../lib/offerValidation';
 import { ReplacementOfferForm } from './ReplacementOfferForm';
 
-type Props = { teamId: string; date: string; title: string; onClose: () => void };
+type Props = {
+  teamId: string;
+  date: string;
+  title: string;
+  /** I am not in the team: I only hold a replacement place for this play. */
+  asReplacement?: boolean;
+  onClose: () => void;
+};
 
 /**
  * Pop-up with the names of the players of one team. Mounted only while it is open.
  * The replacement offer form is shown in this same Modal (nested modals are unreliable on iOS).
  */
-export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
-  const { state, retry } = usePlayPlayers(teamId);
+export function PlayPlayersModal({ teamId, date, title, asReplacement, onClose }: Props) {
+  const { state, retry } = usePlayPlayers(teamId, asReplacement ? date : undefined);
   const replacements = usePlayReplacements(teamId, date);
   const [formOpen, setFormOpen] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -126,7 +133,7 @@ export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
             </Text>
           ) : null}
 
-          {!isPastDay(date) ? (
+          {!asReplacement && !isPastDay(date) ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={offerTexts.callButton}
