@@ -82,7 +82,7 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
     expect(screen.getByRole('button', { name: /Edit team.*Draždiak/, hidden: true })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: ADD_SLAVIA, hidden: true }));
     expect(await screen.findByLabelText('Members', { hidden: true })).toBeTruthy();
-    expect(screen).toHavePathname('/add-members');
+    expect(screen).toHavePathname('/edit-team');
     expect(screen).toHaveSearchParams({ id: 'a1' });
   });
 
@@ -247,7 +247,7 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
     await fireEvent.press(saveButton());
     await settle();
     expect(addCalls()).toHaveLength(0);
-    expect(screen).toHavePathname('/add-members');
+    expect(screen).toHavePathname('/edit-team');
   });
 
   it('AC-6: Save becomes enabled after choosing someone and disabled again after removing them', async () => {
@@ -301,7 +301,7 @@ describe('REQ-46: Add app users as members to an existing owned team', () => {
       expect(screen.getByRole('alert', { hidden: true })).toBeTruthy();
       expect(screen.queryByText(TECHNICAL, { hidden: true })).toBeNull();
       expect(removeButton('Anna')).toBeTruthy();
-      expect(screen).toHavePathname('/add-members');
+      expect(screen).toHavePathname('/edit-team');
       expect(membersOf('a1')).toEqual([ME, MEMBER.id]);
 
       backend.state.saveFails = false;
