@@ -1,6 +1,6 @@
 import type { ExternalPlayer } from '../lib/externalPlayerValidation';
 import { sortTeams } from '../lib/teamSort';
-import { parseCharge, type ScheduleValues, type TeamFormValues } from '../lib/teamValidation';
+import { parseCharge, type TeamEditValues, type TeamFormValues } from '../lib/teamValidation';
 
 export type TeamSummary = {
   id: string;
@@ -161,10 +161,18 @@ export type EditableTeam = {
   year: number;
   place: string;
   court: string;
-  schedule: { weekday: number; startTime: string; endTime: string; seasonStart: string; seasonEnd: string };
+  schedule: {
+    weekday: number;
+    startTime: string;
+    endTime: string;
+    seasonStart: string;
+    seasonEnd: string;
+    totalCharge: string;
+    chargePerPerson: string;
+  };
 };
 export type GetOwnedTeamResult = { ok: true; team: EditableTeam } | { ok: false };
-export type UpdateScheduleResult = { ok: true } | { ok: false };
+export type UpdateDetailsResult = { ok: true } | { ok: false };
 
 type EditableTeamRow = {
   id: string;
@@ -177,7 +185,13 @@ type EditableTeamRow = {
   end_time: string;
   season_start: string;
   season_end: string;
+  total_charge: number | string | null;
+  charge_per_person: number | string | null;
 };
+
+function chargeText(value: number | string | null): string {
+  return value === null || value === undefined ? '' : String(value);
+}
 
 /** One team I own, for the edit screen. Times come back as "HH:MM:SS" and are trimmed to "HH:MM". */
 export async function getOwnedTeam(teamId: string): Promise<GetOwnedTeamResult> {
@@ -188,7 +202,7 @@ export async function getOwnedTeam(teamId: string): Promise<GetOwnedTeamResult> 
     if (!userId) return { ok: false };
     const { data, error } = await supabase
       .from('teams')
-      .select('id, season, year, place, court, weekday, start_time, end_time, season_start, season_end')
+      .select('id, season, year, place, court, weekday, start_time, end_time, season_start, season_end, total_charge, charge_per_person')
       .eq('id', teamId)
       .eq('owner_id', userId)
       .maybeSingle();
@@ -211,6 +225,8 @@ export async function getOwnedTeam(teamId: string): Promise<GetOwnedTeamResult> 
           endTime: row.end_time.slice(0, 5),
           seasonStart: row.season_start,
           seasonEnd: row.season_end,
+          totalCharge: chargeText(row.total_charge),
+          chargePerPerson: chargeText(row.charge_per_person),
         },
       },
     };
@@ -220,16 +236,18 @@ export async function getOwnedTeam(teamId: string): Promise<GetOwnedTeamResult> 
   }
 }
 
-/** Changes the five schedule values of a team. The server only allows the owner; the app sends no owner id. */
-export async function updateTeamSchedule(teamId: string, values: ScheduleValues): Promise<UpdateScheduleResult> {
+/** Changes the schedule and the two charges of a team. The server only allows the owner; the app sends no owner id. */
+export async function updateTeamDetails(teamId: string, values: TeamEditValues): Promise<UpdateDetailsResult> {
   try {
-    const { error } = await client().rpc('update_team_schedule', {
+    const { error } = await client().rpc('update_team_details', {
       p_team: teamId,
       p_weekday: values.weekday,
       p_start_time: values.startTime,
       p_end_time: values.endTime,
       p_season_start: values.seasonStart,
       p_season_end: values.seasonEnd,
+      p_total_charge: parseCharge(values.totalCharge),
+      p_charge_per_person: parseCharge(values.chargePerPerson),
     });
     if (error) {
       logDevError(error);

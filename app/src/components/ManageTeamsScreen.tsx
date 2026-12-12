@@ -58,14 +58,6 @@ export function ManageTeamsScreen() {
                 <View key={team.id} testID={`team-row-${team.id}`} style={styles.row}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${teamTexts.addMembersEntry}: ${season}, ${team.place}`}
-                    onPress={() => router.push({ pathname: '/add-members', params: { id: team.id } })}
-                    style={styles.addButton}
-                  >
-                    <Text style={styles.addButtonText}>{teamTexts.addMembersEntry}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
                     accessibilityLabel={`${teamTexts.editEntry}: ${season}, ${team.place}`}
                     onPress={() => router.push({ pathname: '/edit-team', params: { id: team.id } })}
                     style={styles.details}
@@ -128,14 +120,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
-  addButton: {
-    borderWidth: 1,
-    borderColor: theme.blue,
-    borderRadius: 8,
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  addButtonText: { fontSize: 16, color: theme.blue, fontWeight: '600' },
   buttonText: { color: theme.white, fontSize: 16, fontWeight: '600' },
 });
