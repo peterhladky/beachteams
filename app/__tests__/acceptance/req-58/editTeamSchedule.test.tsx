@@ -27,6 +27,8 @@ const activeTeam = () =>
     end_time: '19:30:00',
     season_start: '2026-05-01',
     season_end: '2026-09-30',
+    total_charge: 40,
+    charge_per_person: 8,
   });
 const inactiveTeam = () =>
   team({
@@ -40,6 +42,8 @@ const inactiveTeam = () =>
     end_time: '21:30:00',
     season_start: '2025-11-01',
     season_end: '2026-02-28',
+    total_charge: 30,
+    charge_per_person: 6,
     active: false,
   });
 const playedOnly = () =>
@@ -53,7 +57,8 @@ const playedOnly = () =>
     end_time: '17:45:00',
   });
 
-const scheduleCalls = () => backend.rpc.mock.calls.filter(([name]) => name === 'update_team_schedule');
+// REQ-74: the schedule is now saved together with the charges by update_team_details (replaces update_team_schedule).
+const scheduleCalls = () => backend.rpc.mock.calls.filter(([name]) => name === 'update_team_details');
 
 const timeOf = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -75,21 +80,30 @@ async function openManage() {
   await renderRouter(APP_DIR, { initialUrl: '/manage-teams' });
 }
 
-/** Opens the edit screen of the team whose "Edit schedule" button matches `button`. */
+/** Opens the Edit team screen of the team whose row button matches `button` (REQ-74: "Edit team: <season>, <place>"). */
 async function openEdit(button: RegExp) {
   await openManage();
   await fireEvent.press(await screen.findByRole('button', { name: button, hidden: true }));
   await screen.findByRole('button', { name: 'Save', hidden: true });
 }
 
-const EDIT_SLAVIA = /Edit schedule.*Slávia/;
-const EDIT_DRAZDIAK = /Edit schedule.*Draždiak/;
+const EDIT_SLAVIA = /^Edit team.*Slávia/;
+const EDIT_DRAZDIAK = /^Edit team.*Draždiak/;
 
 async function tapSave() {
   await fireEvent.press(screen.getByRole('button', { name: 'Save', hidden: true }));
 }
 
-const SCHEDULE_KEYS = ['p_end_time', 'p_season_end', 'p_season_start', 'p_start_time', 'p_team', 'p_weekday'];
+const SCHEDULE_KEYS = [
+  'p_charge_per_person',
+  'p_end_time',
+  'p_season_end',
+  'p_season_start',
+  'p_start_time',
+  'p_team',
+  'p_total_charge',
+  'p_weekday',
+];
 
 describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
   it('AC-1: tapping an owned active team opens an edit screen with "Save" and the current values filled in', async () => {
@@ -120,14 +134,18 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     expect(screen.getByRole('button', { name: 'Season end date, 2026-02-28', hidden: true })).toBeTruthy();
   });
 
-  it('AC-2: season, year, place, court and charges cannot be edited, and there is no active switch', async () => {
+  it('AC-2: season, year, place and court cannot be edited, the charges can (REQ-74), and there is no active switch', async () => {
     backend.seed(activeTeam());
     await openEdit(EDIT_SLAVIA);
+    // Only text inputs count (they have onChangeText); read-only text may carry any label.
     for (const label of ['Season', 'Year', 'Place', 'Court']) {
-      expect(screen.queryByLabelText(label, { hidden: true })).toBeNull();
+      const inputs = screen
+        .queryAllByLabelText(label, { hidden: true })
+        .filter((el) => typeof el.props.onChangeText === 'function');
+      expect(inputs).toHaveLength(0);
     }
-    expect(screen.queryByLabelText(/^Total court charge/, { hidden: true })).toBeNull();
-    expect(screen.queryByLabelText(/^Charge per person/, { hidden: true })).toBeNull();
+    expect(screen.getByLabelText(/^Total court charge/, { hidden: true })).toBeTruthy();
+    expect(screen.getByLabelText(/^Charge per person/, { hidden: true })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Winter', hidden: true })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Summer', hidden: true })).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
@@ -158,6 +176,8 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     expect(String(args.p_end_time)).toMatch(/^20:30(:00)?$/);
     expect(args.p_season_start).toBe('2026-06-01');
     expect(args.p_season_end).toBe('2026-10-31');
+    expect(args.p_total_charge).toBe(40);
+    expect(args.p_charge_per_person).toBe(8);
 
     // Nothing else changed, and the other team is untouched.
     const saved = backend.state.teams.find((t) => t.id === 'a1');
@@ -247,20 +267,14 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     expect(backend.state.teams[0].season_end).toBe('2026-05-01');
   });
 
-  it('AC-6: unchanged values are saved without an error and I return to Manage Teams', async () => {
+  it('AC-6: unchanged values cannot be saved (REQ-74): Save is disabled and pressing it sends nothing', async () => {
     backend.seed(activeTeam());
     await openEdit(EDIT_SLAVIA);
+    const save = screen.getByRole('button', { name: 'Save', hidden: true });
+    expect(save.props.accessibilityState?.disabled).toBe(true);
     await tapSave();
-    await waitFor(() => expect(scheduleCalls()).toHaveLength(1));
-    const args = scheduleCalls()[0][1] as Record<string, unknown>;
-    expect(args.p_team).toBe('a1');
-    expect(Number(args.p_weekday)).toBe(1);
-    expect(String(args.p_start_time)).toMatch(/^18:00(:00)?$/);
-    expect(String(args.p_end_time)).toMatch(/^19:30(:00)?$/);
-    expect(args.p_season_start).toBe('2026-05-01');
-    expect(args.p_season_end).toBe('2026-09-30');
-    expect(await screen.findByText('18:00 - 19:30', { hidden: true })).toBeTruthy();
-    expect(screen).toHavePathname('/manage-teams');
+    expect(scheduleCalls()).toHaveLength(0);
+    expect(screen).toHavePathname('/edit-team');
   });
 
   it.each(['reject', 'error'] as const)(
@@ -293,20 +307,21 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     },
   );
 
-  it('AC-8: Manage Teams offers an edit entry for each owned team and none for a team I only play in', async () => {
+  it('AC-8: Manage Teams offers one Edit team entry for each owned team, none for a team I only play in, and no "Edit schedule"', async () => {
     backend.seed(activeTeam(), inactiveTeam(), playedOnly());
     await openManage();
     await screen.findByText('Slávia/3', { hidden: true });
-    expect(screen.getAllByRole('button', { name: /^Edit schedule/, hidden: true })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Edit team/, hidden: true })).toHaveLength(2);
+    expect(screen.queryAllByRole('button', { name: /Edit schedule/, hidden: true })).toHaveLength(0);
     expect(screen.queryByText('Patrónka/2', { hidden: true })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Edit schedule.*Patrónka/, hidden: true })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Edit team.*Patrónka/, hidden: true })).toBeNull();
   });
 
   it('AC-8: My Teams has no edit entry for a team I only play in', async () => {
     backend.seed(playedOnly(), activeTeam());
     await renderRouter(APP_DIR, { initialUrl: '/my-teams' });
     await screen.findByText('Patrónka/2', { hidden: true });
-    expect(screen.queryByRole('button', { name: /^Edit schedule/, hidden: true })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Edit (schedule|team)/, hidden: true })).toBeNull();
     // Guard against a vacuous pass: the edit entry exists on Manage Teams for my own team.
     await act(async () => {
       router.navigate('/manage-teams');
