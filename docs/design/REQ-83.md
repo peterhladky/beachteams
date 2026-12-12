@@ -2,6 +2,17 @@
 
 Status: draft   Risk: high   Requirement: #83
 
+## 0. Amendment (2026-12-10): replacement players who are not in the team
+Requested by the owner in `/fix` comments on PR #97; written into issue #83 as AC-6 (amended) and AC-9 to AC-12. Where this section differs from the text below, this section applies (it supersedes the AC-6 rule "neither owner nor member sees nothing", and the single-migration SQL sketch in section 5).
+
+- Someone who is not in the team and holds a replacement place sees that one play (team and date): in their Play calendar, with its team players and its replacements. No other date of that team.
+- One migration, `supabase/migrations/20261220000000_req83_replacement_players.sql`:
+  - private helper `holds_replacement_place(p_team, p_play_date)` (not callable by clients);
+  - `play_replacements` and `play_player_names` answer team members or the holder for that date; `play_player_names` gains an optional `p_play_date`;
+  - `my_plays` also returns held plays and gains `as_replacement`.
+- App: `my_plays` rows with `as_replacement` make the pop-up send the date with `play_player_names` and hide "Call for replacement".
+- Exposure: display names of the team's players go to a non-member only for a play they hold a place in. For upcoming plays `my_replacement_offers` (REQ-82) already shows them the same names; past plays are new.
+
 ## 1. Context and goal
 The play pop-up lists the team players. It must also list, after them, everyone who holds a place in a replacement offer for that play, as "(R)" + display name (AC-1..AC-5). Only the owner and members of the team may read this, decided on the server (AC-6). A failed load of replacements must not hide the team players (AC-7). "(R)" is read as "replacement" (AC-8).
 
@@ -25,7 +36,7 @@ Option A. The function checks `is_team_member(p_team)` (owner or member) and oth
 
 ## 5. Data and backend (Supabase)
 - Tables / columns: none new.
-- SQL sketch (migration `supabase/migrations/20261217000000_req83_play_replacements.sql`):
+- SQL sketch (migration `supabase/migrations/20261220000000_req83_replacement_players.sql`):
 ```sql
 create function public.play_replacements(p_team uuid, p_play_date date)
 returns table (name text)

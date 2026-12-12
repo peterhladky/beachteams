@@ -5,17 +5,26 @@ import { offerTexts } from '../constants/offerTexts';
 import { playTexts } from '../constants/playTexts';
 import { theme } from '../constants/theme';
 import { usePlayPlayers } from '../hooks/usePlayPlayers';
+import { usePlayReplacements } from '../hooks/usePlayReplacements';
 import { isPastDay } from '../lib/offerValidation';
 import { ReplacementOfferForm } from './ReplacementOfferForm';
 
-type Props = { teamId: string; date: string; title: string; onClose: () => void };
+type Props = {
+  teamId: string;
+  date: string;
+  title: string;
+  /** I am not in the team: I only hold a replacement place for this play. */
+  asReplacement?: boolean;
+  onClose: () => void;
+};
 
 /**
  * Pop-up with the names of the players of one team. Mounted only while it is open.
  * The replacement offer form is shown in this same Modal (nested modals are unreliable on iOS).
  */
-export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
-  const { state, retry } = usePlayPlayers(teamId);
+export function PlayPlayersModal({ teamId, date, title, asReplacement, onClose }: Props) {
+  const { state, retry } = usePlayPlayers(teamId, asReplacement ? date : undefined);
+  const replacements = usePlayReplacements(teamId, date);
   const [formOpen, setFormOpen] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -89,6 +98,33 @@ export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
                   </View>
                 ))
               : null}
+
+            {state.status === 'ready' && replacements.state.status === 'ready'
+              ? replacements.state.names.map((name, index) => (
+                  <View key={`r-${index}-${name}`} style={styles.playerRow}>
+                    <Text accessibilityLabel={playTexts.replacementLabel} style={styles.tag}>
+                      {playTexts.replacementMarker}
+                    </Text>
+                    <Text style={styles.body}>{name}</Text>
+                  </View>
+                ))
+              : null}
+
+            {state.status === 'ready' && replacements.state.status === 'error' ? (
+              <View style={styles.block}>
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {playTexts.replacementsError}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={playTexts.tryAgain}
+                  onPress={replacements.retry}
+                  style={styles.button}
+                >
+                  <Text style={styles.buttonText}>{playTexts.tryAgain}</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </ScrollView>
 
           {saved ? (
@@ -97,7 +133,7 @@ export function PlayPlayersModal({ teamId, date, title, onClose }: Props) {
             </Text>
           ) : null}
 
-          {!isPastDay(date) ? (
+          {!asReplacement && !isPastDay(date) ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={offerTexts.callButton}

@@ -5,6 +5,8 @@ export type Play = {
   court: string;
   startTime: string; // HH:MM
   endTime: string; // HH:MM
+  /** Set when I am not in the team and hold a replacement place for this one play. */
+  asReplacement?: boolean;
 };
 
 export type PlayerName = { name: string; isOwner: boolean; isExternal: boolean };
@@ -19,6 +21,7 @@ type PlayRow = {
   court: string;
   start_time: string;
   end_time: string;
+  as_replacement?: boolean;
 };
 
 type NameRow = { name: string; is_owner: boolean; is_external: boolean };
@@ -57,6 +60,7 @@ export async function listPlays(year: number, month: number): Promise<ListPlaysR
         court: row.court,
         startTime: trimTime(row.start_time),
         endTime: trimTime(row.end_time),
+        ...(row.as_replacement ? { asReplacement: true } : {}),
       })),
     };
   } catch (err) {
@@ -65,10 +69,32 @@ export async function listPlays(year: number, month: number): Promise<ListPlaysR
   }
 }
 
-/** Names of the players of one team (names only, no contact details). */
-export async function listPlayNames(teamId: string): Promise<ListPlayNamesResult> {
+export type ListPlayReplacementsResult = { ok: true; names: string[] } | { ok: false };
+
+/** Display names of the members who hold a place in a replacement offer for one play (names only). */
+export async function listPlayReplacements(teamId: string, date: string): Promise<ListPlayReplacementsResult> {
   try {
-    const { data, error } = await client().rpc('play_player_names', { p_team: teamId });
+    const { data, error } = await client().rpc('play_replacements', { p_team: teamId, p_play_date: date });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { name: string }[];
+    return { ok: true, names: rows.map((row) => row.name) };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
+/**
+ * Names of the players of one team (names only, no contact details).
+ * Someone who is not in the team passes the date of the play they hold a replacement place in.
+ */
+export async function listPlayNames(teamId: string, replacementDate?: string): Promise<ListPlayNamesResult> {
+  try {
+    const args = replacementDate ? { p_team: teamId, p_play_date: replacementDate } : { p_team: teamId };
+    const { data, error } = await client().rpc('play_player_names', args);
     if (error) {
       logDevError(error);
       return { ok: false };
