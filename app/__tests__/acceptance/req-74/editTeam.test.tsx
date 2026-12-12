@@ -272,7 +272,8 @@ describe('REQ-74: Edit team data and members on one Edit team screen with one Sa
       expect(inputsLabelled(PER_PERSON)).toHaveLength(1);
       expect(screen.queryByRole('radio', { name: 'Winter', hidden: true })).toBeNull();
       expect(screen.queryByRole('radio', { name: 'Summer', hidden: true })).toBeNull();
-      expect(screen.queryByRole('switch', { hidden: true })).toBeNull();
+      // Manage Teams stays mounted underneath and owns the "Active: ..." switches; ignore those.
+      expect(screen.queryAllByRole('switch', { name: /^(?!Active)/, hidden: true })).toHaveLength(0);
     });
   });
 
