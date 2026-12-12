@@ -116,7 +116,9 @@ def redact:
 | (prio | map(select(. as $c | $classes | index($c))) | first) as $found
 | ($rj.status // "") as $status
 | (($rj.blocked_reason // "") | tostring | redact) as $reason
-| (if $found != null and $status == "blocked" and ($found == "PERMISSION_DENIAL" or $found == "AGENT_ERROR") then "BLOCKED"
+# An agent that stopped to ask a question did its job: a denied command on the way is not the problem.
+| (if $status == "needs_answers" and $found == "PERMISSION_DENIAL" then "NONE"
+   elif $found != null and $status == "blocked" and ($found == "PERMISSION_DENIAL" or $found == "AGENT_ERROR") then "BLOCKED"
    elif $found != null then $found
    elif $status == "blocked" then "BLOCKED"
    elif ($attempts | length) == 0 then "NO_LOG"
@@ -176,7 +178,7 @@ def suggest:
       elif $b == "" then "no command text available"
       else "allow with `Bash(\($b):*)` if it is safe" end
   else "check that the path is inside the role's allowed paths" end;
-if (.class == "NONE") and ((.denied | length) == 0) then empty else
+if (.class == "NONE") and (((.denied | length) == 0) or .result_status == "needs_answers") then empty else
   ([ "### Failure analysis (automatic)",
      "- **Class:** `\(.class)`\(if .hint != "" then " (hint: `\(.hint)`)" else "" end) · role `\(.role)` · signature `\(.signature)`",
      "- Agent turns: \(.turns), notional cost: \(.cost_usd * 100 | round / 100) USD",

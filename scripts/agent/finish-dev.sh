@@ -145,7 +145,7 @@ body=$(mktemp)
   echo "- Branch: \`$branch\`"
   if [ "$deps" = true ]; then echo "- **Dependencies changed** - read the package.json / lockfile diff carefully"; fi
   if [ -n "$migs" ]; then echo "- **SQL migrations in this PR** (apply to Supabase only after merge, by you):"; printf '%s\n' "$migs" | sed 's/^/  - `/; s/$/`/'; fi
-  if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (allowed only for the criteria listed as replaced in #$N):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
+  if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (replaced criteria in #$N, or trivial value updates explained in its comments):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
   if [ -n "$repaired" ]; then echo "- **Acceptance tests repaired automatically** (the Developer reported a defect, the Test Designer changed them; reason in #$N):"; printf '%s\n' "$repaired" | sed 's/^/  - `/; s/$/`/'; fi
   echo
   phone_prep_section "$branch"

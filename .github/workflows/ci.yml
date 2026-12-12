@@ -204,6 +204,8 @@ jobs:
         run: bash scripts/ci/test-finish.sh
       - name: Automatic test repair self-test
         run: bash scripts/ci/test-test-repair.sh
+      - name: Older test updates self-test
+        run: bash scripts/ci/test-older-tests.sh
 
   protected-paths:
     needs: resolve
