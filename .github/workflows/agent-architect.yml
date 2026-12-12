@@ -44,7 +44,7 @@ jobs:
           role: architect
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed-tools: "Read,Glob,Grep,Write,Edit,WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
-          max-turns: "25"
+          max-turns: "40"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 
       - name: Only the design note may change
