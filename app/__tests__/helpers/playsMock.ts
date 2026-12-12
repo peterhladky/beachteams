@@ -5,7 +5,8 @@
  * `rpc` behaves like the two database functions of docs/design/REQ-73.md:
  *   - `my_plays({ p_year, p_month })`: one row per weekly occurrence of every ACTIVE team of the logged-in user,
  *     between season_start and season_end (inclusive), on the team's ISO weekday (1 = Monday), inside that month.
- *   - `play_player_names({ p_team })`: names only; empty for teams the user does not belong to.
+ *   - `play_player_names({ p_team, p_play_date? })`: names only; empty for teams the user does not belong to,
+ *     unless the user holds a replacement place for that team and date (REQ-83, `state.holding`).
  * `from` is a spy that fails: the feature must read through the two functions only.
  */
 import { createAuthMock, FAKE_SESSION } from './authMock';
@@ -63,6 +64,8 @@ export function createPlaysBackend() {
     replacements: {} as Record<string, string[]>,
     /** `play_replacements` fails (REQ-83). */
     replacementsFails: false as Failure,
+    /** `<team id>|<YYYY-MM-DD>` of plays where the logged-in user holds a replacement place (REQ-83). */
+    holding: [] as string[],
     /** When set, `my_plays` waits for this promise before answering (loading state). */
     playsGate: null as Promise<void> | null,
   };
@@ -95,6 +98,20 @@ export function createPlaysBackend() {
           });
         }
       }
+      for (const key of state.holding) {
+        const [teamId, date] = key.split('|');
+        const t = state.teams.find((x) => x.id === teamId);
+        if (!t || !t.active || t.member_ids.includes(ME) || !date.startsWith(prefix)) continue;
+        rows.push({
+          play_date: date,
+          team_id: t.id,
+          place: t.place,
+          court: t.court,
+          start_time: t.start_time,
+          end_time: t.end_time,
+          as_replacement: true,
+        });
+      }
       return { data: rows, error: null };
     }
     if (name === 'play_player_names') {
@@ -103,7 +120,8 @@ export function createPlaysBackend() {
         return { data: null, error: { message: 'internal: names-secret-detail', code: 'XX000' } };
       }
       const team = state.teams.find((t) => t.id === args.p_team);
-      if (!team || !team.member_ids.includes(ME)) return { data: [], error: null };
+      const holds = state.holding.includes(`${String(args.p_team)}|${String(args.p_play_date)}`);
+      if (!team || !(team.member_ids.includes(ME) || holds)) return { data: [], error: null };
       return { data: state.names[team.id] ?? [], error: null };
     }
     if (name === 'play_replacements') {
@@ -112,7 +130,8 @@ export function createPlaysBackend() {
         return { data: null, error: { message: 'internal: replacements-secret-detail', code: 'XX000' } };
       }
       const team = state.teams.find((t) => t.id === args.p_team);
-      if (!team || !team.member_ids.includes(ME)) return { data: [], error: null };
+      const holds = state.holding.includes(`${String(args.p_team)}|${String(args.p_play_date)}`);
+      if (!team || !(team.member_ids.includes(ME) || holds)) return { data: [], error: null };
       const names = state.replacements[`${String(args.p_team)}|${String(args.p_play_date)}`] ?? [];
       return { data: names.map((n) => ({ name: n })), error: null };
     }
@@ -138,6 +157,7 @@ export function createPlaysBackend() {
       state.namesFails = false;
       state.replacements = {};
       state.replacementsFails = false;
+      state.holding = [];
       state.playsGate = null;
       rpc.mockClear();
       from.mockClear();
