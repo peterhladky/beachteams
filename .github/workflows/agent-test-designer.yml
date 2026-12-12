@@ -62,6 +62,10 @@ jobs:
           [ -s agent-in/replaced-criteria.md ] || echo "(none: do not change any older acceptance test)" > agent-in/replaced-criteria.md
           cat agent-in/replaced-criteria.md
 
+      # Copied before the agent runs, so the agent cannot change the check that judges its work.
+      - name: Keep a trusted copy of the older-test check
+        run: cp scripts/agent/verify-older-tests.py "$RUNNER_TEMP/verify-older-tests.py"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -77,13 +81,17 @@ jobs:
           role: test-designer
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*),Bash(ls:*)"
-          max-turns: "60"
+          max-turns: "100"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
 
       - name: Only acceptance tests, helpers and the test plan may change
+        run: bash scripts/ci/assert-only-changed.sh "^(app/__tests__/(acceptance/req-[0-9]+/|helpers/)|docs/test-plans/REQ-${N}\.md\$)"
+
+      # Older tests without an approved replaced criterion may only get trivial value updates.
+      - name: Check changes to older tests
         env:
           REPLACED: ${{ steps.replaced.outputs.reqs }}
-        run: bash scripts/ci/assert-only-changed.sh "$(bash scripts/agent/replaced-criteria.sh --guard-regex "$N" "$REPLACED")"
+        run: python3 -I "$RUNNER_TEMP/verify-older-tests.py" "$N" "$REPLACED"
 
       - name: Apply result (push tests, start Developer)
         env:
