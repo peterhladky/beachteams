@@ -1,9 +1,11 @@
+// Developer unit tests for the REQ-83 amendment (AC-9 to AC-12 in issue #83): replacement players who are not in the team.
+// Not Test Designer acceptance tests (HARD-RULES 4): they live in unit/ and may be replaced by acceptance tests later.
 import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
-import { backend, playTeam } from '../../helpers/playsMock';
+import { backend, playTeam } from '../helpers/playsMock';
 
-jest.mock('../../../src/lib/supabase', () => ({
-  getSupabase: () => require('../../helpers/playsMock').backend.client,
+jest.mock('../../src/lib/supabase', () => ({
+  getSupabase: () => require('../helpers/playsMock').backend.client,
 }));
 
 // Only `Date` is faked, so "today" is fixed while promises and timers run as usual.

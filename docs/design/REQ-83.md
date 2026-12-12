@@ -3,7 +3,7 @@
 Status: draft   Risk: high   Requirement: #83
 
 ## 0. Amendment (2026-12-10): replacement players who are not in the team
-Requested by the owner in `/fix` comments on PR #97. Where this section differs from the text below, this section applies (it supersedes the AC-6 rule "neither owner nor member sees nothing", and the single-migration SQL sketch in section 5).
+Requested by the owner in `/fix` comments on PR #97; written into issue #83 as AC-6 (amended) and AC-9 to AC-12. Where this section differs from the text below, this section applies (it supersedes the AC-6 rule "neither owner nor member sees nothing", and the single-migration SQL sketch in section 5).
 
 - Someone who is not in the team and holds a replacement place sees that one play (team and date): in their Play calendar, with its team players and its replacements. No other date of that team.
 - One migration, `supabase/migrations/20261220000000_req83_replacement_players.sql`:
