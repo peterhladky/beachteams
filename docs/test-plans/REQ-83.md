@@ -33,12 +33,13 @@ None. Only the shared helper `app/__tests__/helpers/playsMock.ts` was extended: 
 - Fixed "today" 2026-06-15 (Monday); team `t1` plays on Mondays: past 2026-06-08, future 2026-06-22.
 
 ## Amendment: replacement players who are not in the team (design section 0)
+These are Developer unit tests in `app/__tests__/unit/` (AC-9 to AC-12 are in issue #83 since 2026-12-12), not Test Designer acceptance tests.
 | AC | Test file | What it checks | Type |
 |---|---|---|---|
-| AC-9 | req-83/replacementPlayer.test.tsx, replacementPlayerService.test.ts | only the held play is in the calendar; the row is marked as a replacement | screen, unit |
+| AC-9 | unit/replacementPlayerPopup.test.tsx, unit/replacementPlayerService.test.ts | only the held play is in the calendar; the row is marked as a replacement | screen, unit |
 | AC-10 | same two files | pop-up lists team players and "(R)" me; the play date is sent only for a replacement player | screen, unit |
-| AC-11 | req-83/replacementPlayer.test.tsx | no "Call for replacement" button | screen |
-| AC-6, AC-12 | req-83/replacementPlayerService.test.ts | both functions answer only members or the holder for that team and date | migration text |
+| AC-11 | unit/replacementPlayerPopup.test.tsx | no "Call for replacement" button | screen |
+| AC-6, AC-12 | unit/replacementPlayerService.test.ts | both functions answer only members or the holder for that team and date | migration text |
 
 `playsMock.ts` gained `backend.state.holding = ['<team>|<YYYY-MM-DD>']`. No existing test was changed.
 

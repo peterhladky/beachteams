@@ -1,3 +1,5 @@
+// Developer unit tests for the REQ-83 amendment (AC-9 to AC-12 in issue #83): replacement players who are not in the team.
+// Not Test Designer acceptance tests (HARD-RULES 4): they live in unit/ and may be replaced by acceptance tests later.
 // No Node type definitions are installed, so the two Node features used are declared here.
 declare const __dirname: string;
 const fs = require('fs') as {
@@ -6,9 +8,9 @@ const fs = require('fs') as {
 };
 
 const mockRpc = jest.fn();
-jest.mock('../../../src/lib/supabase', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
+jest.mock('../../src/lib/supabase', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
 
-import { listPlayNames, listPlays } from '../../../src/services/plays';
+import { listPlayNames, listPlays } from '../../src/services/plays';
 
 beforeEach(() => {
   mockRpc.mockReset();
@@ -16,7 +18,7 @@ beforeEach(() => {
 
 /** The one migration that defines the function, from `create ... function` to the closing `$$;`. */
 function functionSql(name: string): string {
-  const dir = `${__dirname}/../../../../supabase/migrations`;
+  const dir = `${__dirname}/../../../supabase/migrations`;
   const start = new RegExp(`create\\s+(or\\s+replace\\s+)?function\\s+public\\.${name}\\s*\\(`, 'i');
   const latest = fs
     .readdirSync(dir)
