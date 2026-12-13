@@ -131,7 +131,7 @@ describe('REQ-47: Remove members from a team via Edit team screen', () => {
   it('AC-1: pressing "Edit team" of A opens the screen titled "Edit team" for team A', async () => {
     await openEdit();
     expect(screen.getByRole('header', { name: 'Edit team', hidden: true })).toBeTruthy();
-    expect(screen).toHavePathname('/add-members');
+    expect(screen).toHavePathname('/edit-team');
     expect(screen).toHaveSearchParams({ id: 'a1' });
     await waitFor(() => expect(rosterCalls().length).toBeGreaterThanOrEqual(1));
     for (const [, args] of rosterCalls()) expect((args as Record<string, unknown>).p_team).toBe('a1');
@@ -236,7 +236,7 @@ describe('REQ-47: Remove members from a team via Edit team screen', () => {
     await fireEvent.press(saveButton());
     await settle();
     expect(updateCalls()).toHaveLength(0);
-    expect(screen).toHavePathname('/add-members');
+    expect(screen).toHavePathname('/edit-team');
   });
 
   it('AC-4: Save stays enabled when a chosen addition is taken back but a member is marked', async () => {
@@ -332,7 +332,7 @@ describe('REQ-47: Remove members from a team via Edit team screen', () => {
       await tapSave();
       expect(screen.getByRole('alert', { hidden: true })).toBeTruthy();
       expect(screen.queryByText(TECHNICAL, { hidden: true })).toBeNull();
-      expect(screen).toHavePathname('/add-members');
+      expect(screen).toHavePathname('/edit-team');
       expect(removeBtn(PETER.username)).toBeNull(); // still marked
       expect(removeBtn('Anton')).toBeTruthy(); // still chosen
       expect(membersOf('a1')).toEqual([ME, PETER.id]);

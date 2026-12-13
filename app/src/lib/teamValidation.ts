@@ -67,6 +67,21 @@ export function validateSchedule(values: ScheduleValues): TeamErrors {
   return errors;
 }
 
+/** The values of an existing team that the owner may change. */
+export type TeamEditValues = ScheduleValues & Pick<TeamFormValues, 'totalCharge' | 'chargePerPerson'>;
+
+function validateCharges(values: Pick<TeamFormValues, 'totalCharge' | 'chargePerPerson'>): TeamErrors {
+  const errors: TeamErrors = {};
+  if (Number.isNaN(parseCharge(values.totalCharge))) errors.totalCharge = teamTexts.errors.chargeInvalid;
+  if (Number.isNaN(parseCharge(values.chargePerPerson))) errors.chargePerPerson = teamTexts.errors.chargeInvalid;
+  return errors;
+}
+
+/** Checks the values on the Edit team screen: the schedule and the two charges (same texts as Add Team). */
+export function validateTeamEdit(values: TeamEditValues): TeamErrors {
+  return { ...validateSchedule(values), ...validateCharges(values) };
+}
+
 export function validateTeam(values: TeamFormValues): TeamErrors {
   const e = teamTexts.errors;
   const errors: TeamErrors = {};
@@ -85,10 +100,7 @@ export function validateTeam(values: TeamFormValues): TeamErrors {
   if (court === '') errors.court = e.courtRequired;
   else if (court.length > 2) errors.court = e.courtInvalid;
 
-  Object.assign(errors, validateSchedule(values));
-
-  if (Number.isNaN(parseCharge(values.totalCharge))) errors.totalCharge = e.chargeInvalid;
-  if (Number.isNaN(parseCharge(values.chargePerPerson))) errors.chargePerPerson = e.chargeInvalid;
+  Object.assign(errors, validateSchedule(values), validateCharges(values));
 
   return errors;
 }

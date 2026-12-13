@@ -35,6 +35,9 @@ export type TeamRecord = {
   /** Season dates "YYYY-MM-DD" (REQ-58). Default '2026-05-01' / '2026-09-30' when not seeded. */
   season_start?: string;
   season_end?: string;
+  /** Court charge and charge per person (REQ-74). A number as the database returns `numeric`, or null when not set. */
+  total_charge?: number | null;
+  charge_per_person?: number | null;
   active: boolean;
   created_at: string;
   /** External players (REQ-41). Name and contact as the fake server stores them. */
@@ -66,6 +69,10 @@ export function createTeamsBackend() {
     registeredEmails: {} as Record<string, string>,
     /** `team_roster` fails (REQ-47): 'reject' = no network, 'error' = server error. */
     rosterFails: false as Failure,
+    /** `update_team_details` only fails (REQ-74), in addition to `saveFails`. */
+    detailsFails: false as Failure,
+    /** `update_team_members` only fails (REQ-74), in addition to `saveFails`. */
+    membersFails: false as Failure,
   };
 
   const rpc = jest.fn(async (name: string, args: CreateTeamArgs): Promise<Result> => {
@@ -146,8 +153,8 @@ export function createTeamsBackend() {
     if (name === 'update_team_members') {
       // Like the server function (docs/design/REQ-47.md): only the owner (from the session) can change membership in
       // one transaction; the owner can never be removed; ids of other teams are ignored.
-      if (state.saveFails === 'reject') throw new TypeError('Network request failed');
-      if (state.saveFails === 'error') {
+      if (state.saveFails === 'reject' || state.membersFails === 'reject') throw new TypeError('Network request failed');
+      if (state.saveFails === 'error' || state.membersFails === 'error') {
         return { data: null, error: { message: 'internal: update-secret-detail', code: 'XX000' } };
       }
       const t = state.teams.find((x) => x.id === String(args.p_team));
@@ -209,6 +216,26 @@ export function createTeamsBackend() {
       t.end_time = String(args.p_end_time);
       t.season_start = String(args.p_season_start);
       t.season_end = String(args.p_season_end);
+      return { data: null, error: null };
+    }
+    if (name === 'update_team_details') {
+      // Like the server function (docs/design/REQ-74.md): only the owner (taken from the session) can change exactly
+      // seven columns of that team; season, year, place, court, active and owner stay. Same generic error for
+      // "not owner" and "missing". Charges may be null (cleared).
+      if (state.saveFails === 'reject' || state.detailsFails === 'reject') throw new TypeError('Network request failed');
+      if (state.saveFails === 'error' || state.detailsFails === 'error') {
+        return { data: null, error: { message: 'internal: details-secret-detail', code: 'XX000' } };
+      }
+      const t = state.teams.find((x) => x.id === String(args.p_team));
+      if (!t || t.owner_id !== ME) return { data: null, error: { message: 'not found or not owner' } };
+      t.weekday = Number(args.p_weekday);
+      t.start_time = String(args.p_start_time);
+      t.end_time = String(args.p_end_time);
+      t.season_start = String(args.p_season_start);
+      t.season_end = String(args.p_season_end);
+      t.total_charge = args.p_total_charge === null || args.p_total_charge === undefined ? null : Number(args.p_total_charge);
+      t.charge_per_person =
+        args.p_charge_per_person === null || args.p_charge_per_person === undefined ? null : Number(args.p_charge_per_person);
       return { data: null, error: null };
     }
     if (name !== 'create_team') return { data: null, error: { message: `unknown function ${name}` } };
@@ -333,6 +360,8 @@ export function createTeamsBackend() {
               end_time: t.end_time,
               season_start: t.season_start ?? '2026-05-01',
               season_end: t.season_end ?? '2026-09-30',
+              total_charge: t.total_charge ?? null,
+              charge_per_person: t.charge_per_person ?? null,
               team_members: [{ count: t.member_ids.length }],
               team_external_players: [{ count: (t.externals ?? []).length }],
             })),
@@ -370,6 +399,8 @@ export function createTeamsBackend() {
       state.playersFailFor = [];
       state.registeredEmails = {};
       state.rosterFails = false;
+      state.detailsFails = false;
+      state.membersFails = false;
       auth.__setSession(FAKE_SESSION);
       rpc.mockClear();
       from.mockClear();

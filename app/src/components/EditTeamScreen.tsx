@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,13 +18,51 @@ import { theme } from '../constants/theme';
 import { useEditTeam } from '../hooks/useEditTeam';
 import { formatPlaceCourt, formatSeason } from '../lib/teamFormat';
 import { DateTimeField } from './DateTimeField';
+import { TeamMembersEditor } from './TeamMembersEditor';
 
 type PickerField = 'startTime' | 'endTime' | 'seasonStart' | 'seasonEnd';
 
 export function EditTeamScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { state, retry, values, set, errors, saving, saveError, save } = useEditTeam(id);
+  const {
+    state,
+    retry,
+    values,
+    set,
+    errors,
+    canSave,
+    saving,
+    saveError,
+    save,
+    members,
+    removed,
+    roster,
+    retryRoster,
+    add,
+    remove,
+    markRemoved,
+  } = useEditTeam(id);
   const [openPicker, setOpenPicker] = useState<PickerField | null>(null);
+
+  function charge(field: 'totalCharge' | 'chargePerPerson') {
+    return (
+      <>
+        <Text style={styles.label}>{teamTexts.labels[field]}</Text>
+        <TextInput
+          accessibilityLabel={teamTexts.labels[field]}
+          style={styles.input}
+          value={values[field]}
+          onChangeText={(text) => set(field, text)}
+          keyboardType="decimal-pad"
+        />
+        {errors[field] ? (
+          <Text testID={`error-${field}`} accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
+            {errors[field]}
+          </Text>
+        ) : null}
+      </>
+    );
+  }
 
   function picker(field: PickerField, mode: 'time' | 'date') {
     return (
@@ -104,22 +143,36 @@ export function EditTeamScreen() {
               {picker('seasonStart', 'date')}
               {picker('seasonEnd', 'date')}
 
+              {charge('totalCharge')}
+              {charge('chargePerPerson')}
+
+              <TeamMembersEditor
+                teamId={id}
+                roster={roster}
+                removed={removed}
+                members={members}
+                onRetry={retryRoster}
+                onMarkRemoved={markRemoved}
+                onAdd={add}
+                onRemoveAdded={remove}
+              />
+
               {saveError ? (
                 <Text testID="save-error" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
-                  {teamTexts.manageSaveError}
+                  {teamTexts.editSaveError}
                 </Text>
               ) : null}
 
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={teamTexts.save}
-                accessibilityState={{ disabled: saving, busy: saving }}
-                disabled={saving}
+                accessibilityState={{ disabled: !canSave, busy: saving }}
+                disabled={!canSave}
                 onPress={() => {
                   setOpenPicker(null);
                   void save();
                 }}
-                style={[styles.button, saving && styles.buttonDisabled]}
+                style={[styles.button, !canSave && styles.buttonDisabled]}
               >
                 <Text style={styles.buttonText}>{saving ? teamTexts.saving : teamTexts.save}</Text>
               </Pressable>
@@ -138,6 +191,15 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '600', color: theme.text, marginBottom: 8 },
   summary: { fontSize: 16, color: theme.text, marginBottom: 8 },
   label: { fontSize: 16, fontWeight: '600', color: theme.text },
+  input: {
+    borderWidth: 1,
+    borderColor: theme.blue,
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    color: theme.text,
+    minHeight: 48,
+  },
   block: { gap: 8 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {

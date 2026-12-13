@@ -141,19 +141,20 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
     expect(other.getByText('Inactive', { hidden: true })).toBeTruthy();
   });
 
-  it('AC-6: the add-members button, the edit area and the active switch are in the row and work', async () => {
+  it('AC-6: the row has the one edit area (Edit team, REQ-74) and the active switch, and no separate buttons', async () => {
     backend.seed(first());
     await openManage();
     const row = within(await screen.findByTestId('team-row-a1', { hidden: true }));
-    expect(row.getByRole('button', { name: /^Edit schedule/, hidden: true })).toBeTruthy();
+    expect(row.queryByRole('button', { name: /^Edit schedule/, hidden: true })).toBeNull();
+    expect(row.getAllByRole('button', { name: /^Edit team/, hidden: true })).toHaveLength(1);
     const sw = row.getByRole('switch', { name: /^Active/, hidden: true });
     expect(sw).toBeTruthy();
 
     await fireEvent.press(row.getByRole('button', { name: /^Edit team/, hidden: true }));
-    expect(screen).toHavePathname('/add-members');
+    expect(screen).toHavePathname('/edit-team');
   });
 
-  it('AC-6: pressing the edit area opens Edit schedule, and the switch still reactivates a team', async () => {
+  it('AC-6: pressing the edit area opens Edit team, and the switch still reactivates a team', async () => {
     backend.seed(second());
     await openManage();
     const row = within(await screen.findByTestId('team-row-i1', { hidden: true }));
@@ -161,7 +162,7 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
     await fireEvent(sw, 'valueChange', true);
     await waitFor(() => expect(backend.state.teams[0].active).toBe(true));
 
-    await fireEvent.press(row.getByRole('button', { name: /^Edit schedule/, hidden: true }));
+    await fireEvent.press(row.getByRole('button', { name: /^Edit team/, hidden: true }));
     expect(screen).toHavePathname('/edit-team');
   });
 
@@ -181,7 +182,7 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
     await openManage();
     for (const row of await rows(['a1', 'i1'])) {
       const buttons = within(row).getAllByRole('button', { hidden: true });
-      expect(buttons.length).toBeGreaterThanOrEqual(2);
+      expect(buttons.length).toBeGreaterThanOrEqual(1);
       for (const button of buttons) expect(guaranteedHeight(button)).toBeGreaterThanOrEqual(44);
     }
   });
