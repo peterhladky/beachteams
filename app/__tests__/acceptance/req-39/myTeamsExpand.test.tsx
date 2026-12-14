@@ -307,7 +307,8 @@ describe('REQ-39: Sort My Teams and expand a team to show its players', () => {
       await screen.findByText(/^olivia\b/, { hidden: true });
       expect(backend.rpc).toHaveBeenCalledWith('team_players', { p_team: 't1' });
       // REQ-41 (replaces REQ-39 AC-7): the external players' names are read from their own table next to `teams`.
-      const tables = backend.from.mock.calls.map(([table]) => table);
+      // REQ-45: the one read of the member's own language (profile_private) is allowed.
+      const tables = backend.from.mock.calls.map(([table]) => table).filter((t) => t !== 'profile_private');
       expect(tables.every((t) => t === 'teams' || t === 'team_external_players')).toBe(true);
       expect(tables).not.toContain('team_members');
       expect(tables).not.toContain('profiles');

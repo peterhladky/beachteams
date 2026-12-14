@@ -439,6 +439,7 @@ describe('REQ-80: Create and save a replacement offer from a play pop-up', () =>
     await fireEvent.press(box(/Mia Member/));
     await save();
     await screen.findByText(/offer saved/i, H);
-    expect(offers.from).not.toHaveBeenCalled();
+    // REQ-45: only the member's own language read (profile_private) is allowed.
+    expect(offers.from.mock.calls.filter(([table]) => table !== 'profile_private')).toHaveLength(0);
   });
 });

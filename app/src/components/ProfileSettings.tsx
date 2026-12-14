@@ -10,23 +10,25 @@ import {
   View,
 } from 'react-native';
 
-import { profileTexts } from '../constants/profileTexts';
 import { theme } from '../constants/theme';
+import { useTexts } from '../hooks/useLanguage';
 import { useProfileSettings } from '../hooks/useProfileSettings';
+import { languageNames } from '../i18n/texts';
 import type { ProfileLanguage } from '../services/profile';
 
 const LANGUAGES: { code: ProfileLanguage; label: string }[] = [
-  { code: 'en', label: profileTexts.english },
-  { code: 'sk', label: profileTexts.slovak },
+  { code: 'en', label: languageNames.en },
+  { code: 'sk', label: languageNames.sk },
 ];
 
 export function ProfileSettings() {
   const s = useProfileSettings();
+  const { profile: profileTexts, auth } = useTexts();
 
   if (s.loadState === 'loading') {
     return (
       <View style={styles.center}>
-        <ActivityIndicator testID="profile-loading" accessibilityLabel="Loading" color={theme.blue} />
+        <ActivityIndicator testID="profile-loading" accessibilityLabel={auth.loading} color={theme.blue} />
       </View>
     );
   }

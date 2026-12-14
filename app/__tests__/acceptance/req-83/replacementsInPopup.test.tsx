@@ -132,7 +132,8 @@ describe('REQ-83: Show accepted replacement players in the play pop-up', () => {
     expect(all).not.toMatch(/e-?mail|contact|charge|phone|instead of|replaced/i);
     expect(screen.queryByText(/€|\$|\beur\b/i, H)).toBeNull();
     // no table is read directly: only the function is called
-    expect(backend.from).not.toHaveBeenCalled();
+    // REQ-45: only the member's own language read (profile_private) is allowed.
+    expect(backend.from.mock.calls.filter(([table]) => table !== 'profile_private')).toHaveLength(0);
   });
 
   it('AC-4: a person who is no longer returned (took the application back) is not listed', async () => {

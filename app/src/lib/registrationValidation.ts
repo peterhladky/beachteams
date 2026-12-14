@@ -1,3 +1,6 @@
+import { texts } from '../i18n/texts';
+import type { Language } from '../i18n/types';
+
 export type RegistrationInput = {
   username: string;
   email: string;
@@ -19,20 +22,22 @@ export function normalizePhone(phone: string): string {
 }
 
 /** The text for a name that is empty, too short or too long (after trimming), or undefined. */
-export function validateUsername(name: string): string | undefined {
+export function validateUsername(name: string, language: Language = 'en'): string | undefined {
+  const v = texts[language].validation;
   const username = name.trim();
-  if (username.length === 0) return 'Please enter a username.';
-  if (username.length < 3 || username.length > 20) return 'The username needs 3 to 20 characters.';
+  if (username.length === 0) return v.usernameEmpty;
+  if (username.length < 3 || username.length > 20) return v.usernameLength;
   return undefined;
 }
 
-export function passwordProblem(password: string): string | undefined {
-  if (password.length === 0) return 'Please enter a password.';
-  if (password.length < 8) return 'The password needs at least 8 characters.';
-  if (!/[A-Z]/.test(password)) return 'The password needs a capital letter.';
-  if (!/[a-z]/.test(password)) return 'The password needs a small letter.';
-  if (!/[0-9]/.test(password)) return 'The password needs a number.';
-  if (!/[^A-Za-z0-9]/.test(password)) return 'The password needs a special character.';
+export function passwordProblem(password: string, language: Language = 'en'): string | undefined {
+  const v = texts[language].validation;
+  if (password.length === 0) return v.passwordEmpty;
+  if (password.length < 8) return v.passwordShort;
+  if (!/[A-Z]/.test(password)) return v.passwordCapital;
+  if (!/[a-z]/.test(password)) return v.passwordSmall;
+  if (!/[0-9]/.test(password)) return v.passwordNumber;
+  if (!/[^A-Za-z0-9]/.test(password)) return v.passwordSpecial;
   return undefined;
 }
 

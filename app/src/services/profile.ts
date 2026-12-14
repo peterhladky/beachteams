@@ -36,6 +36,23 @@ export async function getMyProfile(userId: string): Promise<LoadProfileResult> {
   }
 }
 
+/** Reads only the language of the given member (own row). Never throws. */
+export async function getMyLanguage(
+  userId: string,
+): Promise<{ ok: true; language: ProfileLanguage } | { ok: false }> {
+  try {
+    const { data, error } = await client().from('profile_private').select('language').eq('id', userId).single();
+    if (error || !data) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true, language: data.language === 'sk' ? 'sk' : 'en' };
+  } catch (e) {
+    logDevError(e);
+    return { ok: false };
+  }
+}
+
 export async function updateMyUsername(name: string): Promise<SaveResult> {
   try {
     const { error } = await client().rpc('update_my_username', { p_name: name });
