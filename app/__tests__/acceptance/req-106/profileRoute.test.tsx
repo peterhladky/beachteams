@@ -36,7 +36,7 @@ describe('REQ-106: Edit display name, language and password on My profile (route
     expect(await screen.findByLabelText('Display name', H)).toHaveDisplayValue(OWN_PROFILE.username);
     expect(mockProfile.getMyProfile).toHaveBeenCalledWith(FAKE_SESSION.user.id);
     expect(screen.getByRole('radio', { name: 'English', ...H })).toBeSelected();
-    expect(screen.getByRole('radio', { name: 'Slovak', ...H })).not.toBeSelected();
+    expect(screen.getByRole('radio', { name: 'Slovenčina', ...H })).not.toBeSelected();
     expect(screen.getByLabelText('New password', H)).toHaveDisplayValue('');
     expect(screen.getByLabelText('Repeat new password', H)).toHaveDisplayValue('');
     expect(screen.getByRole('button', { name: 'Save', ...H })).toBeTruthy();

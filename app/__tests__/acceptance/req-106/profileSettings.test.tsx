@@ -30,7 +30,7 @@ const newPassword = () => screen.getByLabelText('New password');
 const repeatPassword = () => screen.getByLabelText('Repeat new password');
 const save = () => screen.getByRole('button', { name: 'Save' });
 const english = () => screen.getByRole('radio', { name: 'English' });
-const slovak = () => screen.getByRole('radio', { name: 'Slovak' });
+const slovak = () => screen.getByRole('radio', { name: 'Slovenčina' });
 const message = () => screen.getByTestId('profile-message');
 
 async function openForm() {
