@@ -159,8 +159,10 @@ describe('REQ-45: Show tabs and My profile in English or Slovak per saved langua
       await fireEvent.changeText(screen.getByLabelText('Zopakuj nové heslo', H), GOOD_PASSWORD);
       await fireEvent.press(button('Uložiť'));
 
-      await waitFor(() => expect(message()).toHaveTextContent('Meno sa nepodarilo uložiť. Skús to znova.'));
-      expect(message()).toHaveTextContent('Heslo sa nepodarilo zmeniť. Skús to znova.');
+      await waitFor(() =>
+        expect(message()).toHaveTextContent('Meno sa nepodarilo uložiť. Skús to znova.', { exact: false }),
+      );
+      expect(message()).toHaveTextContent('Heslo sa nepodarilo zmeniť. Skús to znova.', { exact: false });
     });
 
     it.each([
@@ -348,7 +350,7 @@ describe('REQ-45: Show tabs and My profile in English or Slovak per saved langua
       await fireEvent.press(await screen.findByRole('radio', { name: 'English', ...H }));
       await fireEvent.press(button('Uložiť'));
 
-      await waitFor(() => expect(message()).toHaveTextContent('Jazyk sa nepodarilo uložiť.'));
+      await waitFor(() => expect(message()).toHaveTextContent('Jazyk sa nepodarilo uložiť. Skús to znova.'));
       expect(tab('Môj profil')).toBeTruthy();
       expect(queryTab('My profile')).toBeNull();
     });

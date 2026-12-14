@@ -101,7 +101,8 @@ describe('REQ-81: Show replacement offers on My replacements for selected player
     expect(screen.getAllByTestId(/^offer-card-/, H)).toHaveLength(2);
     expect(mockOfferRpc).toHaveBeenCalledWith('my_replacement_offers', undefined);
     // read only through the function, never through table queries
-    expect(offers.from).not.toHaveBeenCalled();
+    // REQ-45: only the member's own language read (profile_private) is allowed.
+    expect(offers.from.mock.calls.filter(([table]) => table !== 'profile_private')).toHaveLength(0);
   });
 
   it('AC-3: an offer is shown only if the server returned it (the app does not add offers of its own)', async () => {

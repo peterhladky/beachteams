@@ -270,7 +270,8 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     await findPlays(/Alpha/);
     await fireEvent.press(within(cell('2026-06-15')).getByRole('button', { name: /Alpha/, ...H }));
     await screen.findByText('Zoe Extern', H);
-    expect(backend.from).not.toHaveBeenCalled();
+    // REQ-45: only the member's own language read (profile_private) is allowed.
+    expect(backend.from.mock.calls.filter(([table]) => table !== 'profile_private')).toHaveLength(0);
   });
 
   it('AC-7: with no plays in the shown month the calendar is still shown with a friendly message', async () => {
