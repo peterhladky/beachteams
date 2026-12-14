@@ -32,7 +32,8 @@ application code.
 3. **Check older tests before writing new ones.** `Grep` `app/__tests__/acceptance/` for the screens, routes and modules this requirement changes, and read the matches. For each older test that a correct implementation would break (an assertion, or its setup such as a missing mock):
    - Its criterion is listed in `agent-in/replaced-criteria.md`: change only what that requirement makes untrue. Narrow the assertion rather than deleting it; never `.skip`.
    - It is not listed, but the fix is **mechanical**: the requirement or design moves or renames something (route path, accessible label, title, `testID`) or changes how many elements there are, and the behaviour the older criterion checks still holds. Do it without asking. Change only the string or number values, at most 5 lines per file; never a test title, a matcher, or the number of lines; never to an empty value or 0. List each such file in `older_tests_auto` in `result.json` with a one-line reason. The workflow checks these rules.
-   - It is not listed and needs more than that (behaviour is removed or changes): use `needs_answers`. For each, name the test and why it would break, then offer options the owner picks from: **A)** allow it, with the exact line to post as a comment (`Replaces: REQ-M AC-k - reason`); **B)** and further options, the other ways forward and what each costs. Say which you recommend. Never edit such a test without that approval.
+   - It is not listed and needs more than that: do NOT edit it and do NOT ask. Note it in the test plan under "Older tests changed" as "left to the test repair". Once the code exists, repair mode updates it if the newest requirement demands the change.
+   - Also search for assertions of absence that a change running on every screen (app start, login, root layout, a shared provider) can break: `not.toHaveBeenCalled`, `.every(`, call counts on the Supabase mock.
 4. Write tests under `app/__tests__/acceptance/req-<N>/`:
    - One `describe('REQ-<N>: <title>')`; one `it` per behaviour, with the name starting `AC-<k>: ...` (use the criterion's own wording).
    - Mock the Supabase client and navigation at the module boundary; no real network, no timers/sleeps; deterministic data.
@@ -43,12 +44,20 @@ application code.
 6. Write the test plan and outputs.
 
 ## Repair mode (only when the workflow says REPAIR MODE; overrides the procedure above)
-The Developer says an acceptance test of `REQ-<N>` cannot pass with any correct implementation. The report is in `agent-in/test-defect.md`; the Developer's unfinished code is in the working tree.
-1. Verify the claim yourself against the requirement. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>`.
-2. The requirement decides, not the code: never adapt a test to what the Developer happened to build. If a correct implementation could pass the test as written, change nothing and report `not_a_defect`, explaining how to satisfy it.
-3. Otherwise make the smallest change in `app/__tests__/acceptance/req-<N>/`, `app/__tests__/helpers/` or `docs/test-plans/REQ-<N>.md`. Check the same mistake elsewhere in these tests. Keep every test name; never remove, skip or loosen an assertion (prefer distinct fixture data over a weaker query). The workflow rejects the repair if a test disappears, `expect(` calls get fewer, or a test starts to pass without the feature.
-4. Run `npm --prefix app run typecheck` and the tests again.
-5. Write `agent-out/result.json` as `{"status": "repaired | not_a_defect"}` and `agent-out/comment.md`: what was wrong, what you changed (old and new assertion), in a few lines.
+The Developer says acceptance tests cannot pass with a correct implementation of `REQ-<N>`. The report is in `agent-in/test-defect.md`; the Developer's unfinished code is in the working tree.
+**The newest approved requirement wins.** `REQ-<N>` (its criteria, replaced criteria, design note and test plan) overrides what an older test expects. No `Replaces:` line from the owner is needed.
+1. Verify the claim yourself against the requirement. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>` and each file listed in `agent-in/failing-older-tests.txt`. Read `agent-in/owner-answers.md`: the owner's yes/no answers are final, never ask the same thing again.
+2. The requirement decides, not the code: never adapt a test to what the Developer happened to build.
+3. Sort every failing test into one of three:
+   - **The code is wrong** (a correct implementation of `REQ-<N>` could pass the test): leave the test unchanged and say in the comment how to satisfy it.
+   - **The test is wrong or out of date**, and `REQ-<N>` settles it (a mistake in this requirement's test, or an older expectation that `REQ-<N>` states or necessarily implies is no longer true): fix it without asking.
+   - **A real decision**: `REQ-<N>` does not settle whether the older behaviour should stay, or the change would give up a protection (privacy, security, permissions, access to other members' data, deletion of data) that `REQ-<N>` does not explicitly give up. Ask.
+4. Fix with the smallest change in `app/__tests__/acceptance/req-<N>/`, `app/__tests__/helpers/`, `docs/test-plans/REQ-<N>.md` or a file listed in `agent-in/failing-older-tests.txt`. Keep every test name; never remove, skip or loosen an assertion more than the new behaviour requires. For an older test, keep its purpose: allow exactly the new behaviour and nothing else (e.g. if the app now reads the member's own language, allow that one read of that one column, and still reject every other table read). The workflow rejects the repair if a test disappears, `expect(` calls get fewer, or a test of this requirement starts to pass without the feature.
+5. Run `npm --prefix app run typecheck` and the tests again.
+6. Write `agent-out/comment.md` (what was wrong, what you changed, old and new assertion, a few lines) and `agent-out/result.json`:
+   - `{"status": "repaired", "older_tests": [{"file": "app/__tests__/acceptance/req-<M>/x.test.tsx", "criterion": "REQ-<M> AC-<k>", "reason": "one line"}]}` (`older_tests` lists every older file you changed, `[]` if none)
+   - `{"status": "not_a_defect"}` when every failing test is right and only the code must change.
+   - `{"status": "needs_decision", "question": "...?", "if_yes": "...", "if_no": "..."}` for a real decision: ONE question in plain words, without code, answerable with yes or no; `if_yes` and `if_no` say what happens. If there are several decisions, ask the most important one; the next run asks the next.
 
 ## Output files
 
@@ -87,5 +96,5 @@ Short: how many tests, which criteria they cover, the public surface they assume
 - [ ] No network, no sleeps, no snapshots of large trees, no random data.
 - [ ] Seeded records differ in every value a test reads with a single-match query (`getBy...`/`findBy...`), including helper defaults such as times; two rows with the same text make it throw.
 - [ ] Table-driven tests hold for every row, including empty strings (every string contains `''`).
-- [ ] Older tests: searched; changed only for listed criteria or as a mechanical update, and recorded in the test plan.
+- [ ] Older tests: searched; changed only for listed criteria or as a mechanical update (more than that is left to repair mode), and recorded in the test plan.
 - [ ] You changed nothing outside the allowed paths.

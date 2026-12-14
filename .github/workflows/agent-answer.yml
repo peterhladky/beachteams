@@ -1,0 +1,38 @@
+name: agent-answer
+
+# The approver answers a pipeline question with "yes" or "no" (or approves a replaced criterion with a
+# "Replaces:" line) in a comment on a requirement labelled state:needs-human. This continues the pipeline,
+# so no label juggling or manual run is needed. No AI here.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  answer:
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.sender.login == (vars.APPROVER || github.repository_owner) &&
+      contains(github.event.issue.labels.*.name, 'requirement') &&
+      contains(github.event.issue.labels.*.name, 'state:needs-human')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: answer-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Continue the pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.event.issue.number }}
+          ANSWER_BODY: ${{ github.event.comment.body }}
+        run: bash scripts/agent/handle-answer.sh "$N"

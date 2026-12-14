@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # Decides, without any AI, whether an automatic acceptance test repair may be applied.
 #   verify-test-repair.sh baseline <issue> <state-dir>   BEFORE the Test Designer touches anything
+#   verify-test-repair.sh regex    <issue> <state-dir>   the paths the repair may change (after baseline)
 #   verify-test-repair.sh verify   <issue> <state-dir>   AFTER it
+# Besides this requirement's tests and the helpers, the repair may change an OLDER acceptance test only
+# if that file fails with the Developer's code (listed by `baseline` in <state-dir>/older-files).
 # `verify` exits 0 only if ALL of these hold; otherwise 1, with the reasons in <state-dir>/verdict.md:
 #   - with the Developer's code, fewer tests fail than before and no test that passed fails now
 #   - no test disappeared, was renamed or is skipped; no fewer expect() calls; no new ignore directives
 #   - WITHOUT the Developer's code, no test passes that did not pass before (a repair must not
 #     turn a test into one that passes although the feature is missing)
 #   - typecheck and lint are not worse than before
+#   - each changed older test file has no fewer expect() calls and is named, with the criterion and the
+#     reason, in agent-out/result.json "older_tests"
 # Env (tests only): JEST_CMD <out.json> <pattern>, CHECK_CMD <typecheck|lint>. BASE_BRANCH default main.
 set -euo pipefail
-mode="${1:?baseline|verify}"; N="${2:?issue number}"; dir="${3:?state directory}"
+mode="${1:?baseline|regex|verify}"; N="${2:?issue number}"; dir="${3:?state directory}"
 [[ "$N" =~ ^[0-9]+$ ]] || { echo "::error::invalid issue number '$N'" >&2; exit 2; }
 mkdir -p "$dir"; dir="$(cd "$dir" && pwd)"
 BASE_BRANCH="${BASE_BRANCH:-main}"
@@ -48,9 +53,29 @@ snapshot() { # snapshot <prefix>
   run_check lint > "$dir/$1-lint"
 }
 
-if [ "$mode" = baseline ]; then snapshot before; echo "Baseline recorded in $dir"; exit 0; fi
+older=()
+load_older() { [ ! -s "$dir/older-files" ] || mapfile -t older < "$dir/older-files"; }
+
+if [ "$mode" = baseline ]; then
+  snapshot before
+  jq -r '.testResults[] | select(.status == "failed" or ([.assertionResults[]? | select(.status == "failed")] | length) > 0)
+    | .name | sub("^.*/app/__tests__/"; "app/__tests__/")' "$dir/before-impl.json" \
+    | { grep -E '^app/__tests__/acceptance/req-[0-9]+/' || true; } | { grep -v "^$own/" || true; } | sort -u > "$dir/older-files"
+  echo "Baseline recorded in $dir"
+  if [ -s "$dir/older-files" ]; then echo "Older test files failing with the Developer's code:"; cat "$dir/older-files"; fi
+  exit 0
+fi
+if [ "$mode" = regex ]; then
+  load_older
+  extra=""
+  for f in "${older[@]}"; do extra+="|$(printf '%s' "$f" | sed -E 's/[][(){}.*+?^$|\\]/\\&/g')\$"; done
+  printf '%s\n' "^(app/__tests__/(acceptance/req-$N/|helpers/)|docs/test-plans/REQ-$N\.md\$$extra)"
+  exit 0
+fi
 [ "$mode" = verify ] || { echo "::error::unknown mode '$mode'" >&2; exit 2; }
 [ -s "$dir/before-impl.json" ] || { echo "::error::no baseline in $dir" >&2; exit 2; }
+load_older
+scope+=("${older[@]}")
 snapshot after
 
 # one row per test: {file, key, status, suite}; a suite that cannot run counts as one failed row
@@ -89,6 +114,14 @@ out=$(both before-noimpl after-noimpl '([$b[] | select(.status == "passed") | .k
 count_head() { { git grep -h -o -E "$1" HEAD -- "${scope[@]}" || true; } | wc -l; }
 count_tree() { { grep -rhoE "$1" "${scope[@]}" 2>/dev/null || true; } | wc -l; }
 [ "$(count_tree 'expect\(')" -ge "$(count_head 'expect\(')" ] || reject "there are fewer expect() calls than before"
+for f in "${older[@]}"; do
+  [ -n "$(git status --porcelain -- "$f")" ] || continue
+  was=$( { git show "HEAD:$f" | grep -oE 'expect\(' || true; } | wc -l)
+  now=$( { grep -oE 'expect\(' "$f" 2>/dev/null || true; } | wc -l)
+  [ "$now" -ge "$was" ] || reject "there are fewer expect() calls than before in the older test $f"
+  jq -e --arg f "$f" '[.older_tests[]? | select(.file == $f and ((.criterion // "") != "") and ((.reason // "") != ""))] | length > 0' \
+    agent-out/result.json >/dev/null 2>&1 || reject "the older test $f was changed without naming its criterion and reason"
+done
 ignores='\.(skip|only|todo|failing)\b|(^|[^A-Za-z_.])(xit|xdescribe|xtest|fit|fdescribe)\(|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck'
 [ "$(count_tree "$ignores")" -le "$(count_head "$ignores")" ] || reject "a skip/only marker or an ignore directive was added"
 
