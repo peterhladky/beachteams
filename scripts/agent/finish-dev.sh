@@ -53,17 +53,15 @@ save_blocked_work() {
 }
 
 # Can the pipeline repair this blocker itself? Sets repair: started (Test Designer dispatched),
-# used (budget spent), older (needs the owner's "Replaces:" approval) or "" (not a test defect).
+# used (budget spent: the owner gets a yes/no question) or "" (not a test defect). Older requirements'
+# tests are included: the newest approved requirement wins, and verify-test-repair.sh limits the edits
+# to older test files that fail with the Developer's code.
 decide_test_repair() {
-  local hint reason used
-  repair=""
+  local hint reason
+  repair=""; used=0
   hint=$(bash scripts/agent/classify-failure.sh --json 2>/dev/null | jq -r '.hint // ""') || return 0
   [ "$hint" = test_defect ] || return 0
-  reason=$(jq -r '(.blocked_reason // "") | .[0:4000]' "$R")
-  if grep -qE 'Replaces:[[:space:]]*REQ-' <<<"$reason" \
-     || { grep -oE 'acceptance/req-[0-9]+' <<<"$reason" || true; } | grep -qvx "acceptance/req-$N"; then
-    repair=older; return 0
-  fi
+  reason=$(jq -r '(.blocked_reason // "") | .[0:8000]' "$R")
   # Without saved code the repair cannot be verified against an implementation.
   case "$saved" in pr|branch) ;; *) return 0 ;; esac
   used=$(git log --format=%s "origin/$BASE_BRANCH..HEAD" | grep -cx "test: repair acceptance tests for REQ-$N" || true)
@@ -77,6 +75,14 @@ if [ "$status" = "blocked" ]; then
   decide_test_repair
   msg=$(mktemp)
   {
+    if [ "$repair" = used ]; then
+      # The marker must be the first line: handle-answer.sh reads it.
+      echo "<!-- pipeline-question: repair-again -->"
+      echo "**Question: the automatic test repair already ran $used times for this requirement and a test still looks wrong. Run it once more?**"
+      echo "- \`yes\`: the Test Designer repairs the tests again and the Developer restarts."
+      echo "- \`no\`: nothing runs; the unfinished work stays where it is."
+      echo
+    fi
     if [ "$repair" = started ]; then
       echo "The Developer agent reports a defective acceptance test. **The Test Designer is repairing it automatically; you do not need to do anything.**"
     else
@@ -92,7 +98,7 @@ if [ "$status" = "blocked" ]; then
     echo
     jq -r '.blocked_reason // "(no reason given)"' "$R"
     if [ -s agent-out/pr-body.md ]; then echo; echo "---"; echo "Notes from the agent (not verified by the pipeline):"; echo; cat agent-out/pr-body.md; fi
-    if [ "$repair" != started ]; then
+    if [ -z "$repair" ]; then
       echo
       echo "When resolved, run the Developer again: Actions > agent-developer > Run workflow (issue number $N)."
       echo "If instead a test has to change, post your answer here, then remove and re-add the label that starts the Test Designer (\`state:design-approved\`, or \`state:req-approved\` for low risk)."
@@ -145,7 +151,7 @@ body=$(mktemp)
   echo "- Branch: \`$branch\`"
   if [ "$deps" = true ]; then echo "- **Dependencies changed** - read the package.json / lockfile diff carefully"; fi
   if [ -n "$migs" ]; then echo "- **SQL migrations in this PR** (apply to Supabase only after merge, by you):"; printf '%s\n' "$migs" | sed 's/^/  - `/; s/$/`/'; fi
-  if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (replaced criteria in #$N, or trivial value updates explained in its comments):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
+  if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (replaced criteria, value updates or automatic repairs, each explained in the comments of #$N):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
   if [ -n "$repaired" ]; then echo "- **Acceptance tests repaired automatically** (the Developer reported a defect, the Test Designer changed them; reason in #$N):"; printf '%s\n' "$repaired" | sed 's/^/  - `/; s/$/`/'; fi
   echo
   phone_prep_section "$branch"
