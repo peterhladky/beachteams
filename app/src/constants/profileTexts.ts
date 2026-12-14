@@ -1,0 +1,17 @@
+export const profileTexts = {
+  nameLabel: 'Display name',
+  languageLabel: 'Language',
+  english: 'English',
+  slovak: 'Slovak',
+  passwordLabel: 'New password',
+  repeatLabel: 'Repeat new password',
+  save: 'Save',
+  saving: 'Saving...',
+  tryAgain: 'Try again',
+  loadError: 'Your profile could not be loaded. Check your connection and try again.',
+  nameTaken: 'This name is already taken.',
+  saved: 'Your changes are saved.',
+  nameFailed: 'The name could not be saved. Please try again.',
+  languageFailed: 'The language could not be saved. Please try again.',
+  passwordFailed: 'The password could not be changed. Please try again.',
+} as const;

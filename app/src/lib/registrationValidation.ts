@@ -18,7 +18,15 @@ export function normalizePhone(phone: string): string {
   return phone.trim().replace(/[\s-]/g, '');
 }
 
-function passwordProblem(password: string): string | undefined {
+/** The text for a name that is empty, too short or too long (after trimming), or undefined. */
+export function validateUsername(name: string): string | undefined {
+  const username = name.trim();
+  if (username.length === 0) return 'Please enter a username.';
+  if (username.length < 3 || username.length > 20) return 'The username needs 3 to 20 characters.';
+  return undefined;
+}
+
+export function passwordProblem(password: string): string | undefined {
   if (password.length === 0) return 'Please enter a password.';
   if (password.length < 8) return 'The password needs at least 8 characters.';
   if (!/[A-Z]/.test(password)) return 'The password needs a capital letter.';
