@@ -5,8 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LogoutButton } from '../../components/LogoutButton';
 import { ProfileSettings } from '../../components/ProfileSettings';
 import { theme } from '../../constants/theme';
+import { useTexts } from '../../hooks/useLanguage';
 
 export default function MyProfileScreen() {
+  const title = useTexts().tabs.myProfile;
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
   if (!focused) return null;
@@ -14,7 +16,7 @@ export default function MyProfileScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={styles.title}>
-          My profile
+          {title}
         </Text>
         <ProfileSettings />
         <View style={styles.action}>

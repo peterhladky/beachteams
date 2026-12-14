@@ -4,13 +4,16 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { authTexts } from '../constants/authTexts';
 import { theme } from '../constants/theme';
+import { LanguageProvider, useLanguage } from '../hooks/useLanguage';
 import { SessionProvider, useSession } from '../hooks/useSession';
 
 function RootStack() {
   const { session, loading } = useSession();
+  const { loading: languageLoading } = useLanguage();
 
-  // Wait for the saved session, so the guards never decide with an unknown session.
-  if (loading) {
+  // Wait for the saved session (and the member's saved language), so the guards never decide
+  // with an unknown session and the member never sees English flash before Slovak.
+  if (loading || languageLoading) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator accessibilityLabel={authTexts.loadingSession} color={theme.blue} />
@@ -38,8 +41,10 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <StatusBar style="auto" />
-      <RootStack />
+      <LanguageProvider>
+        <StatusBar style="auto" />
+        <RootStack />
+      </LanguageProvider>
     </SessionProvider>
   );
 }

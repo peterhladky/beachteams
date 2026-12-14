@@ -1,4 +1,7 @@
-/** All texts of the log-in / log-out feature in one place (for later translation). */
+/**
+ * Texts of the log-in screen (always English). The log-out and loading texts of the logged-in
+ * app live in `src/i18n/texts.ts`.
+ */
 export const authTexts = {
   loginTitle: 'Log in',
   emailLabel: 'E-mail',
@@ -14,7 +17,4 @@ export const authTexts = {
   credentialsError: 'The combination of e-mail and password is not correct.',
   networkError: 'Could not log in. Check your connection and try again.',
   loadingSession: 'Loading...',
-  logoutButton: 'Log out',
-  logoutTitle: 'Log out?',
-  cancel: 'Cancel',
 } as const;

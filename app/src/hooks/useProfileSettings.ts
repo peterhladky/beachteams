@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { profileTexts } from '../constants/profileTexts';
+import { texts } from '../i18n/texts';
 import { validateProfileEdit } from '../lib/profileValidation';
 import {
   changeMyPassword,
@@ -10,13 +10,17 @@ import {
   type MyProfile,
   type ProfileLanguage,
 } from '../services/profile';
+import { useLanguage } from './useLanguage';
 import { useSession } from './useSession';
 
 type LoadState = 'loading' | 'error' | 'ready';
+type MessageKey = 'saved' | 'nameFailed' | 'languageFailed' | 'passwordFailed';
 
 export function useProfileSettings() {
   const { session } = useSession();
+  const { language: appLanguage, setLanguage: setAppLanguage } = useLanguage();
   const userId = session?.user.id;
+  const profileTexts = texts[appLanguage].profile;
 
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [initial, setInitial] = useState<MyProfile>({ username: '', language: 'en' });
@@ -26,7 +30,8 @@ export function useProfileSettings() {
   const [repeat, setRepeat] = useState('');
   const [nameError, setNameError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
-  const [message, setMessage] = useState<string | undefined>();
+  const [messageKeys, setMessageKeys] = useState<MessageKey[]>([]);
+  const [nameTaken, setNameTaken] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const mounted = useRef(true);
@@ -70,11 +75,12 @@ export function useProfileSettings() {
 
   async function save() {
     if (busy.current || !dirty) return;
-    setMessage(undefined);
+    setMessageKeys([]);
+    setNameTaken(false);
     setNameError(undefined);
     setPasswordError(undefined);
 
-    const errors = validateProfileEdit({ name, password, repeat });
+    const errors = validateProfileEdit({ name, password, repeat }, appLanguage);
     if (errors.name || errors.password) {
       setNameError(errors.name);
       setPasswordError(errors.password);
@@ -85,8 +91,9 @@ export function useProfileSettings() {
     setSaving(true);
     try {
       const trimmed = name.trim();
-      const failed: string[] = [];
+      const failed: MessageKey[] = [];
       let anySaved = false;
+      let nameTaken = false;
 
       if (trimmed !== initial.username) {
         const result = await updateMyUsername(trimmed);
@@ -96,9 +103,9 @@ export function useProfileSettings() {
           setInitial((prev) => ({ ...prev, username: trimmed }));
           setName(trimmed);
         } else if (result.kind === 'username_taken') {
-          setNameError(profileTexts.nameTaken);
+          nameTaken = true;
         } else {
-          failed.push(profileTexts.nameFailed);
+          failed.push('nameFailed');
         }
       }
 
@@ -108,8 +115,10 @@ export function useProfileSettings() {
         if (result.ok) {
           anySaved = true;
           setInitial((prev) => ({ ...prev, language }));
+          // The whole app switches now (only after a successful save).
+          setAppLanguage(language);
         } else {
-          failed.push(profileTexts.languageFailed);
+          failed.push('languageFailed');
         }
       }
 
@@ -121,12 +130,14 @@ export function useProfileSettings() {
           setPassword('');
           setRepeat('');
         } else {
-          failed.push(profileTexts.passwordFailed);
+          failed.push('passwordFailed');
         }
       }
 
-      if (failed.length > 0) setMessage(failed.join(' '));
-      else if (anySaved) setMessage(profileTexts.saved);
+      // Kept as keys, so they are shown in whatever language the app has when they are rendered.
+      setNameTaken(nameTaken);
+      if (failed.length > 0) setMessageKeys(failed);
+      else if (anySaved) setMessageKeys(['saved']);
     } finally {
       busy.current = false;
       if (mounted.current) setSaving(false);
@@ -144,9 +155,9 @@ export function useProfileSettings() {
     setPassword,
     repeat,
     setRepeat,
-    nameError,
+    nameError: nameError ?? (nameTaken ? profileTexts.nameTaken : undefined),
     passwordError,
-    message,
+    message: messageKeys.length > 0 ? messageKeys.map((key) => profileTexts[key]).join(' ') : undefined,
     saving,
     canSave,
     save,

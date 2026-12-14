@@ -1,10 +1,12 @@
 import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
-import { authTexts } from '../constants/authTexts';
 import { theme } from '../constants/theme';
+import { useTexts } from '../hooks/useLanguage';
 import { signOut } from '../services/auth';
 
 export function LogoutButton() {
+  const authTexts = useTexts().auth;
+
   function ask() {
     Alert.alert(authTexts.logoutTitle, undefined, [
       { text: authTexts.cancel, style: 'cancel' },
