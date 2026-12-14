@@ -27,21 +27,23 @@ run() {
   echo "{\"status\":\"ready\",\"older_tests_auto\":$decl}" > "$repo/agent-out/result.json"
   echo "tests written" > "$repo/agent-out/comment.md"
   python3 -I "$root/scripts/agent/verify-older-tests.py" 74 "$3" "$repo" >/dev/null
-  jq -r .status "$repo/agent-out/result.json"
+  # "kept": the change is in the tree; "undone": the older test is as it was. The run goes on either way.
+  [ "$(jq -r .status "$repo/agent-out/result.json")" = ready ] || { echo stopped; return; }
+  if git -C "$repo" diff --quiet -- app; then echo undone; else echo kept; fi
 }
 
-eq "count change is allowed" "$(run a 's/(2)/(1)/' '' yes)" ready
+eq "count change is allowed" "$(run a 's/(2)/(1)/' '' yes)" kept
 eq "reason is shown to the owner" "$(grep -c 'one button now' "$repo/agent-out/comment.md")" 1
-eq "route change is allowed" "$(run b 's#/add-members#/edit-team#' '' yes)" ready
-eq "undeclared change is rejected" "$(run c 's/(2)/(1)/' '' no)" needs_answers
-eq "owner gets the approval line" "$(grep -c 'Replaces: REQ-69 AC-7 - changed by REQ-74' "$repo/agent-out/comment.md")" 1
-eq "owner gets options" "$(grep -c '^- \*\*[AB])' "$repo/agent-out/comment.md")" 2
-eq "matcher change is rejected" "$(run d 's/toBeGreaterThanOrEqual/toBeDefined/' '' yes)" needs_answers
-eq "skip is rejected" "$(run e 's/^it(/it.skip(/' '' yes)" needs_answers
-eq "title change is rejected" "$(run f 's/are high/are fine/' '' yes)" needs_answers
-eq "removed assertion is rejected" "$(run g '/toHavePathname/d' '' yes)" needs_answers
-eq "value becoming 0 is rejected" "$(run h 's/(2)/(0)/' '' yes)" needs_answers
-eq "approved requirement is not restricted" "$(run i '/toHavePathname/d' '46|69' no)" ready
+eq "route change is allowed" "$(run b 's#/add-members#/edit-team#' '' yes)" kept
+eq "undeclared change is undone" "$(run c 's/(2)/(1)/' '' no)" undone
+eq "it is left to the test repair" "$(grep -c 'left unchanged for now' "$repo/agent-out/comment.md")" 1
+eq "no approval line is asked for" "$(grep -c 'Replaces:' "$repo/agent-out/comment.md" || true)" 0
+eq "matcher change is undone" "$(run d 's/toBeGreaterThanOrEqual/toBeDefined/' '' yes)" undone
+eq "skip is undone" "$(run e 's/^it(/it.skip(/' '' yes)" undone
+eq "title change is undone" "$(run f 's/are high/are fine/' '' yes)" undone
+eq "removed assertion is undone" "$(run g '/toHavePathname/d' '' yes)" undone
+eq "value becoming 0 is undone" "$(run h 's/(2)/(0)/' '' yes)" undone
+eq "approved requirement is not restricted" "$(run i '/toHavePathname/d' '46|69' no)" kept
 
 d='{"tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"cd app; ls"}}'
 echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"num_turns\":5,\"permission_denials\":[$d]}" > "$work/log.json"

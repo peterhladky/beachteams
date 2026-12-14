@@ -214,8 +214,7 @@ if (.class == "NONE") and (((.denied | length) == 0) or .result_status == "needs
        elif .class == "BLOCKED" and .hint == "test_defect" then
          "an acceptance test looks wrong (see the agent text above); this is NOT a permission problem, ignore the denied commands. " + (
            if $repair == "started" then "Nothing to do: the Test Designer repairs it automatically and restarts the Developer; you review the change in the pull request (G3)."
-           elif $repair == "older" then "The test belongs to an older requirement, so changing it needs your approval: comment `Replaces: REQ-M AC-k - reason` on the issue and re-apply the label that starts the Test Designer."
-           elif $repair == "used" then "The automatic repair was already used for this requirement: merge a minimal test fix into the agent branch, then re-run the Developer."
+           elif $repair == "used" then "Answer the yes/no question at the top of this comment."
            else "Run Actions > agent-test-repair with this issue number (the Test Designer owns acceptance tests, HARD-RULES 4)." end)
        else
          "read the blocker above and answer it, then re-run."
