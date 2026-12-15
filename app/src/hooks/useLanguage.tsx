@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { offerTextsByLanguage, type OfferTexts } from '../constants/offerTexts';
+import { playTextsByLanguage, type PlayTexts } from '../constants/playTexts';
 import { teamTextsByLanguage, type TeamTexts } from '../constants/teamTexts';
 import { texts, type Texts } from '../i18n/texts';
 import { DEFAULT_LANGUAGE, toLanguage, type Language } from '../i18n/types';
@@ -74,4 +76,14 @@ export function useTexts(): Texts {
 /** The texts of the Teams screens in the member's language. */
 export function useTeamTexts(): TeamTexts {
   return teamTextsByLanguage[useLanguage().language];
+}
+
+/** The texts of the Play calendar and its pop-up in the member's language. */
+export function usePlayTexts(): PlayTexts {
+  return playTextsByLanguage[useLanguage().language];
+}
+
+/** The texts of the replacement offer form and My replacements in the member's language. */
+export function useOfferTexts(): OfferTexts {
+  return offerTextsByLanguage[useLanguage().language];
 }

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { offerTexts } from '../constants/offerTexts';
 import { theme } from '../constants/theme';
+import { useLanguage, useOfferTexts } from '../hooks/useLanguage';
 import { formatCharge, formatPlaceCourt, formatPlayDate, formatSeason, formatTimeRange } from '../lib/teamFormat';
 import type { MyOffer } from '../services/replacementOffers';
 
@@ -17,11 +17,15 @@ export function ReplacementOfferCard({
   onWithdraw: () => void;
   busy: boolean;
 }) {
+  const offerTexts = useOfferTexts();
+  const { language } = useLanguage();
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
-      <Text style={styles.team}>Team {formatSeason(offer.season, offer.year)}</Text>
+      <Text style={styles.team}>
+        {offerTexts.team} {formatSeason(offer.season, offer.year)}
+      </Text>
       <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
-      <Text style={styles.line}>{formatPlayDate(offer.playDate)}</Text>
+      <Text style={styles.line}>{formatPlayDate(offer.playDate, language)}</Text>
       <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
       <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
       <View style={styles.players}>

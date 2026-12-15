@@ -1,4 +1,6 @@
-export const playTexts = {
+import type { Language } from '../i18n/types';
+
+const en = {
   title: 'Play calendar',
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
@@ -17,6 +19,8 @@ export const playTexts = {
   owner: 'owner',
   external: 'external',
   close: 'Close',
+  entryLabel: (place: string, court: string, start: string, end: string): string =>
+    `Play at ${place} court ${court}, ${start} to ${end}`,
   months: [
     'January',
     'February',
@@ -30,6 +34,47 @@ export const playTexts = {
     'October',
     'November',
     'December',
+  ] as string[],
+  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as string[],
+};
+
+export type PlayTexts = typeof en;
+
+const sk: PlayTexts = {
+  title: 'Kalendár hier',
+  previousMonth: 'Predošlý mesiac',
+  nextMonth: 'Nasledujúci mesiac',
+  today: 'dnes',
+  empty: 'Tento mesiac nie sú žiadne hry.',
+  loading: 'Načítavajú sa hry',
+  loadError: 'Hry sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+  tryAgain: 'Skúsiť znova',
+  playersTitle: 'Hráči',
+  playersLoading: 'Načítavajú sa hráči',
+  playersError: 'Hráčov sa nepodarilo načítať. Skús to znova.',
+  noPlayers: 'Nie sú žiadni hráči.',
+  replacementMarker: '(N)',
+  replacementLabel: 'náhrada',
+  replacementsError: 'Náhrady sa nepodarilo načítať. Skús to znova.',
+  owner: 'majiteľ',
+  external: 'externý',
+  close: 'Zavrieť',
+  entryLabel: (place, court, start, end) => `Hra: ${place}, kurt ${court}, ${start} až ${end}`,
+  months: [
+    'január',
+    'február',
+    'marec',
+    'apríl',
+    'máj',
+    'jún',
+    'júl',
+    'august',
+    'september',
+    'október',
+    'november',
+    'december',
   ],
-  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-} as const;
+  weekdays: ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'],
+};
+
+export const playTextsByLanguage: Record<Language, PlayTexts> = { en, sk };

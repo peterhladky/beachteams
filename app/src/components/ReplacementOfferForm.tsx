@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { offerTexts } from '../constants/offerTexts';
 import { theme } from '../constants/theme';
+import { useOfferTexts, usePlayTexts } from '../hooks/useLanguage';
 import { playerKey, useReplacementOffer } from '../hooks/useReplacementOffer';
 
 type Props = { teamId: string; date: string; onSaved: () => void; onCancel: () => void };
@@ -17,6 +17,7 @@ type RowProps = {
 
 /** One selectable person. Selection is shown with a text mark as well as with colour. */
 function PersonRow({ label, tags, checked, disabled = false, note, onPress }: RowProps) {
+  const offerTexts = useOfferTexts();
   const tagText = tags.map((tag) => `(${tag})`).join(' ');
   const accessibleName = [label, tagText, note].filter(Boolean).join(' ');
   return (
@@ -41,6 +42,8 @@ function PersonRow({ label, tags, checked, disabled = false, note, onPress }: Ro
 
 /** Offer form shown inside the play pop-up. Mounted only while it is open, so it always starts empty. */
 export function ReplacementOfferForm({ teamId, date, onSaved, onCancel }: Props) {
+  const offerTexts = useOfferTexts();
+  const playTexts = usePlayTexts();
   const form = useReplacementOffer(teamId, date, onSaved);
   const { state } = form;
 
@@ -81,8 +84,8 @@ export function ReplacementOfferForm({ teamId, date, onSaved, onCancel }: Props)
                 key={playerKey(player)}
                 label={player.name}
                 tags={[
-                  ...(player.isOwner ? ['owner'] : []),
-                  ...(player.externalId ? ['external'] : []),
+                  ...(player.isOwner ? [playTexts.owner] : []),
+                  ...(player.externalId ? [playTexts.external] : []),
                   ...(player.isMe ? [offerTexts.you] : []),
                 ]}
                 checked={!player.inOffer && form.selectedPlayers.has(playerKey(player))}
