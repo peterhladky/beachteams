@@ -55,7 +55,7 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
         onPress={toggle}
         style={styles.header}
       >
-        <Text style={textStyle}>{formatSeason(team.season, team.year)}</Text>
+        <Text style={textStyle}>{formatSeason(team.season, team.year, language)}</Text>
         <Text style={textStyle}>{formatPlaceCourt(team.place, team.court)}</Text>
         <Text style={textStyle}>{formatWeekday(team.weekday, language)}</Text>
         <Text style={textStyle}>{formatTimeRange(team.startTime, team.endTime)}</Text>

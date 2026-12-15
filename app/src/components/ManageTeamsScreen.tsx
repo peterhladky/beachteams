@@ -54,7 +54,7 @@ export function ManageTeamsScreen() {
 
         {state.status === 'ready'
           ? state.teams.map((team) => {
-              const season = formatSeason(team.season, team.year);
+              const season = formatSeason(team.season, team.year, language);
               const place = formatPlaceCourt(team.place, team.court);
               return (
                 <View key={team.id} testID={`team-row-${team.id}`} style={styles.row}>

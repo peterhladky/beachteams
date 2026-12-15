@@ -3,9 +3,11 @@ import type { Language } from '../i18n/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** "S/26" or "W/25". */
-export function formatSeason(season: string, year: number): string {
-  return `${season === 'winter' ? 'W' : 'S'}/${pad(year % 100)}`;
+/** "S/26" or "W/25" (English); "L/26" or "Z/25" (Slovak). */
+export function formatSeason(season: string, year: number, language: Language = 'en'): string {
+  const winter = season === 'winter';
+  const letter = language === 'sk' ? (winter ? 'Z' : 'L') : winter ? 'W' : 'S';
+  return `${letter}/${pad(year % 100)}`;
 }
 
 export function formatPlaceCourt(place: string, court: string): string {
