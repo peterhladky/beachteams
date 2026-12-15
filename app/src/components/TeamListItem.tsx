@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useLanguage, useTeamTexts } from '../hooks/useLanguage';
 import {
   formatPlaceCourt,
   formatPlayers,
@@ -14,6 +14,8 @@ import { listTeamPlayers, type ListedTeam } from '../services/teams';
 import { TeamPlayers, type PlayersState } from './TeamPlayers';
 
 export function TeamListItem({ team }: { team: ListedTeam }) {
+  const { language } = useLanguage();
+  const teamTexts = useTeamTexts();
   const [expanded, setExpanded] = useState(false);
   const [players, setPlayers] = useState<PlayersState | null>(null);
   const mounted = useRef(true);
@@ -55,7 +57,7 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
       >
         <Text style={textStyle}>{formatSeason(team.season, team.year)}</Text>
         <Text style={textStyle}>{formatPlaceCourt(team.place, team.court)}</Text>
-        <Text style={textStyle}>{formatWeekday(team.weekday)}</Text>
+        <Text style={textStyle}>{formatWeekday(team.weekday, language)}</Text>
         <Text style={textStyle}>{formatTimeRange(team.startTime, team.endTime)}</Text>
         <Text style={textStyle}>{formatPlayers(team.players)}</Text>
         {team.active ? null : <Text style={textStyle}>{teamTexts.inactive}</Text>}

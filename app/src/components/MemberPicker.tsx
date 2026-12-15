@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useTeamTexts } from '../hooks/useLanguage';
 import { useMemberSearch } from '../hooks/useMemberSearch';
 import type { Member } from '../services/teams';
 
@@ -21,7 +21,7 @@ export function MemberPicker({ members, onAdd, onRemove, teamId }: Props) {
     members.map((m) => m.id),
     teamId,
   );
-  const t = teamTexts.members;
+  const t = useTeamTexts().members;
 
   return (
     <View style={styles.wrap}>

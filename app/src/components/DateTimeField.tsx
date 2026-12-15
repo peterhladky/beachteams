@@ -1,8 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useTeamTexts } from '../hooks/useLanguage';
 import { dateFromDate, dateFromIso, dateFromTime, timeFromDate } from '../lib/teamFormat';
 
 type Props = {
@@ -20,6 +20,7 @@ type Props = {
 };
 
 export function DateTimeField({ label, mode, value, open, onOpen, onClose, onChange, error, errorTestID }: Props) {
+  const teamTexts = useTeamTexts();
   const toValue = mode === 'time' ? timeFromDate : dateFromDate;
   const startValue = mode === 'time' ? dateFromTime(value) : dateFromIso(value);
 

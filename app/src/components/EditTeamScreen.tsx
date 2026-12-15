@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { teamTexts, WEEKDAYS } from '../constants/teamTexts';
+import { WEEKDAYS } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
 import { useEditTeam } from '../hooks/useEditTeam';
+import { useTeamTexts } from '../hooks/useLanguage';
 import { formatPlaceCourt, formatSeason } from '../lib/teamFormat';
 import { DateTimeField } from './DateTimeField';
 import { TeamMembersEditor } from './TeamMembersEditor';
@@ -24,6 +25,7 @@ type PickerField = 'startTime' | 'endTime' | 'seasonStart' | 'seasonEnd';
 
 export function EditTeamScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const teamTexts = useTeamTexts();
   const {
     state,
     retry,
@@ -122,12 +124,14 @@ export function EditTeamScreen() {
                     <Pressable
                       key={day.value}
                       accessibilityRole="radio"
-                      accessibilityLabel={day.label}
+                      accessibilityLabel={teamTexts.weekdays[day.value - 1].label}
                       accessibilityState={{ checked: selected }}
                       onPress={() => set('weekday', day.value)}
                       style={[styles.option, selected && styles.optionSelected]}
                     >
-                      <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{day.label}</Text>
+                      <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+                        {teamTexts.weekdays[day.value - 1].label}
+</Text>
                     </Pressable>
                   );
                 })}

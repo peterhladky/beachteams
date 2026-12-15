@@ -12,8 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SEASONS, teamTexts, WEEKDAYS } from '../constants/teamTexts';
+import { SEASONS, WEEKDAYS } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useLanguage, useTeamTexts } from '../hooks/useLanguage';
 import type { ExternalPlayer } from '../lib/externalPlayerValidation';
 import { validateTeam,type TeamErrors, type TeamField, type TeamFormValues } from '../lib/teamValidation';
 import { createTeam, type Member } from '../services/teams';
@@ -25,6 +26,8 @@ type PickerField = 'startTime' | 'endTime' | 'seasonStart' | 'seasonEnd';
 
 export function TeamForm() {
   const router = useRouter();
+  const { language } = useLanguage();
+  const teamTexts = useTeamTexts();
   const [values, setValues] = useState<TeamFormValues>({
     season: null,
     year: String(new Date().getFullYear()),
@@ -47,7 +50,7 @@ export function TeamForm() {
   const busy = useRef(false);
 
   // Errors appear after the first "Save" and then follow the entries.
-  const errors: TeamErrors = submitted ? validateTeam(values) : {};
+  const errors: TeamErrors = submitted ? validateTeam(values, language) : {};
 
   function set<K extends keyof TeamFormValues>(key: K, value: TeamFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -58,7 +61,7 @@ export function TeamForm() {
     setSubmitted(true);
     setSaveError(false);
     setOpenPicker(null);
-    if (Object.keys(validateTeam(values)).length > 0) return;
+    if (Object.keys(validateTeam(values, language)).length > 0) return;
 
     busy.current = true;
     setSaving(true);
@@ -115,7 +118,7 @@ export function TeamForm() {
             {SEASONS.map((season) => (
               <Option
                 key={season.value}
-                label={season.label}
+                label={teamTexts.seasons[season.value]}
                 selected={values.season === season.value}
                 onPress={() => set('season', season.value)}
               />
@@ -159,7 +162,7 @@ export function TeamForm() {
             {WEEKDAYS.map((day) => (
               <Option
                 key={day.value}
-                label={day.label}
+                label={teamTexts.weekdays[day.value - 1].label}
                 selected={values.weekday === day.value}
                 onPress={() => set('weekday', day.value)}
               />

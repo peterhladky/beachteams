@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { validateTeamEdit, type TeamEditValues, type TeamErrors } from '../lib/teamValidation';
 import { getOwnedTeam, updateTeamDetails, updateTeamMembers, type EditableTeam } from '../services/teams';
+import { useLanguage } from './useLanguage';
 import { useTeamMembers } from './useTeamMembers';
 
 export type EditTeamState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; team: EditableTeam };
@@ -24,6 +25,7 @@ function sameValues(a: TeamEditValues, b: TeamEditValues): boolean {
 /** Loads one owned team and its members, holds the entries and stores everything with one Save. */
 export function useEditTeam(teamId: string | undefined) {
   const router = useRouter();
+  const { language } = useLanguage();
   const [state, setState] = useState<EditTeamState>({ status: 'loading' });
   const [values, setValues] = useState<TeamEditValues>(EMPTY);
   // The team values as stored on the server; a retry after a partly failed save does not send them again.
@@ -74,7 +76,7 @@ export function useEditTeam(teamId: string | undefined) {
   }
 
   // Errors appear after the first "Save" and then follow the entries.
-  const errors: TeamErrors = submitted ? validateTeamEdit(values) : {};
+  const errors: TeamErrors = submitted ? validateTeamEdit(values, language) : {};
 
   const teamChanged = !sameValues(values, stored);
   const canSave = state.status === 'ready' && roster.status === 'ready' && (teamChanged || membersChanged) && !saving;

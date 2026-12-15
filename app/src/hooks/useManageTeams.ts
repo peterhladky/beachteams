@@ -2,8 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { listOwnedTeams, setTeamActive, type OwnedTeam } from '../services/teams';
+import { useTeamTexts } from './useLanguage';
 
 export type ManageTeamsState =
   | { status: 'loading' }
@@ -12,6 +12,7 @@ export type ManageTeamsState =
 
 /** Loads the teams I own on focus and switches their active flag; a row changes only after the server confirmed. */
 export function useManageTeams() {
+  const teamTexts = useTeamTexts();
   const [state, setState] = useState<ManageTeamsState>({ status: 'loading' });
   const [saving, setSaving] = useState<string[]>([]);
   const [saveError, setSaveError] = useState(false);
@@ -75,7 +76,7 @@ export function useManageTeams() {
         { text: teamTexts.deactivate, onPress: () => void save(id, false) },
       ]);
     },
-    [saving, save],
+    [saving, save, teamTexts],
   );
 
   return { state, retry, setActive, saving, saveError };

@@ -1,7 +1,7 @@
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useTeamTexts } from '../hooks/useLanguage';
 import type { RosterState } from '../hooks/useTeamMembers';
 import type { Member, RosterEntry } from '../services/teams';
 import { MemberPicker } from './MemberPicker';
@@ -28,6 +28,7 @@ export function TeamMembersEditor({
   onAdd,
   onRemoveAdded,
 }: Props) {
+  const teamTexts = useTeamTexts();
   const t = teamTexts.roster;
 
   const askToRemove = (entry: RosterEntry) => {

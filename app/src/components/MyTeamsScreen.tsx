@@ -2,13 +2,14 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useTeamTexts } from '../hooks/useLanguage';
 import { useMyTeams } from '../hooks/useMyTeams';
 import { TeamListItem } from './TeamListItem';
 
 export function MyTeamsScreen() {
   const router = useRouter();
+  const teamTexts = useTeamTexts();
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
   const { state, retry, showInactive, setShowInactive } = useMyTeams();
