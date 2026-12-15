@@ -1,4 +1,6 @@
-export const offerTexts = {
+import type { Language } from '../i18n/types';
+
+const en = {
   callButton: 'Call for replacement',
   formTitle: 'Replacement offer',
   playersHeading: 'Who needs a replacement?',
@@ -28,13 +30,60 @@ export const offerTexts = {
   noCharge: 'No charge',
   needsReplacement: 'Needs replacement',
   owner: 'Owner',
-  placesTaken: (taken: number, total: number) => `${taken} of ${total} places taken`,
+  team: 'Team',
+  placesTaken: (taken: number, total: number): string => `${taken} of ${total} places taken`,
   youHavePlace: 'You have a place',
   apply: 'Apply',
   takeBack: 'Take back my application',
   confirmTitle: 'Apply for this offer?',
-  confirmCharge: (chargeText: string) => `Charge: ${chargeText}`,
+  confirmCharge: (chargeText: string): string => `Charge: ${chargeText}`,
   applyFailed: 'Could not apply. Please try again.',
   withdrawFailed: 'Could not take back your application. Please try again.',
   offerFull: 'This offer is already full.',
-} as const;
+};
+
+export type OfferTexts = typeof en;
+
+const sk: OfferTexts = {
+  callButton: 'Hľadať náhradu',
+  formTitle: 'Ponuka náhrady',
+  playersHeading: 'Kto potrebuje náhradu?',
+  chargeHeading: 'Cena na hráča (EUR, nepovinné)',
+  chargeLabel: 'Cena na hráča v eurách, nepovinné',
+  recipientsHeading: 'Koho osloviť? (nepovinné)',
+  recipientsHint: 'Ak nikoho nevyberieš, ponuku dostane každý hráč.',
+  noCandidates: 'Zatiaľ nie sú iní registrovaní používatelia.',
+  you: 'ty',
+  selected: 'Vybraný',
+  alreadyInOffer: 'Už v ponuke',
+  save: 'Uložiť ponuku',
+  saving: 'Ukladá sa',
+  cancel: 'Zrušiť',
+  loading: 'Načítava sa formulár ponuky',
+  loadError: 'Formulár sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+  tryAgain: 'Skúsiť znova',
+  selectPlayer: 'Vyber aspoň jedného hráča.',
+  badCharge: 'Zadaj cenu od 0 do 100 eur s najviac 2 desatinnými miestami.',
+  saveError: 'Ponuku sa nepodarilo uložiť. Skús to znova.',
+  duplicate: 'Jeden z hráčov je už v ponuke na túto hru. Zavri formulár a otvor ho znova.',
+  saved: 'Ponuka je uložená.',
+  myReplacements: 'Moje náhrady',
+  offersLoading: 'Načítavajú sa ponuky náhrad',
+  offersEmpty: 'Momentálne pre teba nie sú žiadne ponuky náhrad.',
+  offersLoadError: 'Ponuky náhrad sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+  noCharge: 'Bez poplatku',
+  needsReplacement: 'Potrebuje náhradu',
+  owner: 'Majiteľ',
+  team: 'Tím',
+  placesTaken: (taken, total) => `Obsadené miesta: ${taken} z ${total}`,
+  youHavePlace: 'Máš miesto',
+  apply: 'Prihlásiť sa',
+  takeBack: 'Vziať prihlášku späť',
+  confirmTitle: 'Prihlásiť sa na túto ponuku?',
+  confirmCharge: (chargeText) => `Cena: ${chargeText}`,
+  applyFailed: 'Prihlásenie sa nepodarilo. Skús to znova.',
+  withdrawFailed: 'Prihlášku sa nepodarilo vziať späť. Skús to znova.',
+  offerFull: 'Táto ponuka je už plná.',
+};
+
+export const offerTextsByLanguage: Record<Language, OfferTexts> = { en, sk };

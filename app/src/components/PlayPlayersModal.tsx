@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { offerTexts } from '../constants/offerTexts';
-import { playTexts } from '../constants/playTexts';
 import { theme } from '../constants/theme';
+import { useOfferTexts, usePlayTexts } from '../hooks/useLanguage';
 import { usePlayPlayers } from '../hooks/usePlayPlayers';
 import { usePlayReplacements } from '../hooks/usePlayReplacements';
 import { isPastDay } from '../lib/offerValidation';
@@ -23,6 +22,8 @@ type Props = {
  * The replacement offer form is shown in this same Modal (nested modals are unreliable on iOS).
  */
 export function PlayPlayersModal({ teamId, date, title, asReplacement, onClose }: Props) {
+  const playTexts = usePlayTexts();
+  const offerTexts = useOfferTexts();
   const { state, retry } = usePlayPlayers(teamId, asReplacement ? date : undefined);
   const replacements = usePlayReplacements(teamId, date);
   const [formOpen, setFormOpen] = useState(false);

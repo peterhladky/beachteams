@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { offerTexts } from '../constants/offerTexts';
 import { parseCharge } from '../lib/offerValidation';
 import {
   listOfferPlayers,
@@ -9,6 +8,7 @@ import {
   type Candidate,
   type OfferPlayer,
 } from '../services/replacementOffers';
+import { useOfferTexts } from './useLanguage';
 
 export type OfferFormState =
   | { status: 'loading' }
@@ -28,6 +28,7 @@ const toggle = (set: ReadonlySet<string>, key: string): Set<string> => {
 
 /** Loads the form data and holds the entries of the replacement offer form while it is open. */
 export function useReplacementOffer(teamId: string, date: string, onSaved: () => void) {
+  const offerTexts = useOfferTexts();
   const [state, setState] = useState<OfferFormState>({ status: 'loading' });
   const [selectedPlayers, setSelectedPlayers] = useState<ReadonlySet<string>>(new Set());
   const [selectedRecipients, setSelectedRecipients] = useState<ReadonlySet<string>>(new Set());
@@ -99,7 +100,7 @@ export function useReplacementOffer(teamId: string, date: string, onSaved: () =>
       return;
     }
     setMessage(result.reason === 'duplicate' ? offerTexts.duplicate : offerTexts.saveError);
-  }, [state, selectedPlayers, selectedRecipients, chargeText, teamId, date, onSaved]);
+  }, [state, selectedPlayers, selectedRecipients, chargeText, teamId, date, onSaved, offerTexts]);
 
   return {
     state,

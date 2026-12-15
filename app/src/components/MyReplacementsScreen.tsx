@@ -2,14 +2,15 @@ import { useIsFocused } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { offerTexts } from '../constants/offerTexts';
 import { theme } from '../constants/theme';
+import { useOfferTexts } from '../hooks/useLanguage';
 import { useMyReplacementOffers } from '../hooks/useMyReplacementOffers';
 import { ReplacementOfferCard } from './ReplacementOfferCard';
 
 export function MyReplacementsScreen() {
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
+  const offerTexts = useOfferTexts();
   const { state, retry, apply, withdraw, busyOfferId, notice } = useMyReplacementOffers();
   if (!focused) return null;
 

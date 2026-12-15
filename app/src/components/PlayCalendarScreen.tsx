@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { playTexts } from '../constants/playTexts';
 import { theme } from '../constants/theme';
+import { usePlayTexts } from '../hooks/useLanguage';
 import { usePlayCalendar } from '../hooks/usePlayCalendar';
 import { buildMonthGrid } from '../lib/calendarGrid';
 import type { Play } from '../services/plays';
@@ -23,6 +23,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function PlayCalendarScreen() {
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
+  const playTexts = usePlayTexts();
   const { month, state, retry, previous, next } = usePlayCalendar();
   const [selected, setSelected] = useState<Play | null>(null);
 
@@ -138,7 +139,7 @@ export function PlayCalendarScreen() {
                       <Pressable
                         key={`${play.teamId}-${index}`}
                         accessibilityRole="button"
-                        accessibilityLabel={`Play at ${play.place} court ${play.court}, ${play.startTime} to ${play.endTime}`}
+                        accessibilityLabel={playTexts.entryLabel(play.place, play.court, play.startTime, play.endTime)}
                         onPress={() => setSelected(play)}
                         style={styles.play}
                       >

@@ -2,7 +2,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { offerTexts } from '../constants/offerTexts';
 import { formatCharge } from '../lib/teamFormat';
 import {
   applyForOffer,
@@ -10,11 +9,13 @@ import {
   withdrawApplication,
   type MyOffer,
 } from '../services/replacementOffers';
+import { useOfferTexts } from './useLanguage';
 
 export type MyOffersState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; offers: MyOffer[] };
 
 /** Loads the offers meant for the member every time the tab gets focus; also applies and takes back. */
 export function useMyReplacementOffers() {
+  const offerTexts = useOfferTexts();
   const [state, setState] = useState<MyOffersState>({ status: 'loading' });
   const [busyOfferId, setBusyOfferId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -79,7 +80,7 @@ export function useMyReplacementOffers() {
           setNotice(offerTexts.applyFailed);
         }
       }),
-    [run, reloadQuietly],
+    [run, reloadQuietly, offerTexts],
   );
 
   const apply = useCallback(
@@ -92,7 +93,7 @@ export function useMyReplacementOffers() {
         { text: offerTexts.cancel, style: 'cancel' },
       ]);
     },
-    [doApply],
+    [doApply, offerTexts],
   );
 
   const withdraw = useCallback(
@@ -102,7 +103,7 @@ export function useMyReplacementOffers() {
         if (result.ok) await reloadQuietly();
         else setNotice(offerTexts.withdrawFailed);
       }),
-    [run, reloadQuietly],
+    [run, reloadQuietly, offerTexts],
   );
 
   return { state, retry, apply, withdraw, busyOfferId, notice };
