@@ -61,6 +61,10 @@ describe('team formatting', () => {
   it('formats the list texts', () => {
     expect(formatSeason('summer', 2026)).toBe('S/26');
     expect(formatSeason('winter', 2025)).toBe('W/25');
+    expect(formatSeason('summer', 2026, 'en')).toBe('S/26');
+    expect(formatSeason('winter', 2025, 'en')).toBe('W/25');
+    expect(formatSeason('summer', 2026, 'sk')).toBe('L/26');
+    expect(formatSeason('winter', 2025, 'sk')).toBe('Z/25');
     expect(formatWeekday(7)).toBe('Sun');
     expect(formatTimeRange('18:00:00', '19:30:00')).toBe('18:00 - 19:30');
     expect(formatPlayers(1)).toBe('1 player');

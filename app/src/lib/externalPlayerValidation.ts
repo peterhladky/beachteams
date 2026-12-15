@@ -1,4 +1,5 @@
-import { teamTexts } from '../constants/teamTexts';
+import { teamTextsByLanguage } from '../constants/teamTexts';
+import type { Language } from '../i18n/types';
 
 export type ContactKind = 'email' | 'whatsapp';
 export type ExternalPlayer = { name: string; kind: ContactKind; contact: string };
@@ -14,8 +15,9 @@ export function validateExternalPlayer(
   input: ExternalPlayerInput,
   existingExternal: ExternalPlayer[],
   chosenMembers: { id: string; username: string }[],
+  language: Language = 'en',
 ): ExternalPlayerResult {
-  const e = teamTexts.external.errors;
+  const e = teamTextsByLanguage[language].external.errors;
   const name = input.name.trim();
   if (name.length < 3 || name.length > 20) return { ok: false, error: e.nameLength };
   const lowerName = name.toLowerCase();

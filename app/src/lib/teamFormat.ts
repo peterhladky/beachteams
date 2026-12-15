@@ -1,10 +1,13 @@
-import { WEEKDAYS } from '../constants/teamTexts';
+import { teamTextsByLanguage } from '../constants/teamTexts';
+import type { Language } from '../i18n/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** "S/26" or "W/25". */
-export function formatSeason(season: string, year: number): string {
-  return `${season === 'winter' ? 'W' : 'S'}/${pad(year % 100)}`;
+/** "S/26" or "W/25" (English); "L/26" or "Z/25" (Slovak). */
+export function formatSeason(season: string, year: number, language: Language = 'en'): string {
+  const winter = season === 'winter';
+  const letter = language === 'sk' ? (winter ? 'Z' : 'L') : winter ? 'W' : 'S';
+  return `${letter}/${pad(year % 100)}`;
 }
 
 export function formatPlaceCourt(place: string, court: string): string {
@@ -12,8 +15,8 @@ export function formatPlaceCourt(place: string, court: string): string {
 }
 
 /** 1 = Monday ... 7 = Sunday -> "Mon" ... "Sun". */
-export function formatWeekday(weekday: number): string {
-  return WEEKDAYS.find((d) => d.value === weekday)?.short ?? '';
+export function formatWeekday(weekday: number, language: Language = 'en'): string {
+  return teamTextsByLanguage[language].weekdays[weekday - 1]?.short ?? '';
 }
 
 /** "18:00:00" -> "18:00". */
@@ -30,10 +33,10 @@ export function formatPlayers(count: number): string {
 }
 
 /** "2026-06-22" -> "Mon 22.06.2026" (no time-zone conversion). */
-export function formatPlayDate(iso: string): string {
+export function formatPlayDate(iso: string, language: Language = 'en'): string {
   const [y, m, d] = iso.split('-').map(Number);
   const weekday = ((new Date(y, m - 1, d, 12).getDay() + 6) % 7) + 1;
-  return `${formatWeekday(weekday)} ${pad(d)}.${pad(m)}.${y}`;
+  return `${formatWeekday(weekday, language)} ${pad(d)}.${pad(m)}.${y}`;
 }
 
 /** 12.5 -> "12.50 EUR". */

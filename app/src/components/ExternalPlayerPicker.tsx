@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useLanguage, useTeamTexts } from '../hooks/useLanguage';
 import { validateExternalPlayer, type ContactKind, type ExternalPlayer } from '../lib/externalPlayerValidation';
 import type { Member } from '../services/teams';
 
@@ -14,14 +14,15 @@ type Props = {
 };
 
 export function ExternalPlayerPicker({ players, members, onAdd, onRemove }: Props) {
-  const t = teamTexts.external;
+  const { language } = useLanguage();
+  const t = useTeamTexts().external;
   const [name, setName] = useState('');
   const [kind, setKind] = useState<ContactKind>('email');
   const [contact, setContact] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   function add() {
-    const result = validateExternalPlayer({ name, kind, contact }, players, members);
+    const result = validateExternalPlayer({ name, kind, contact }, players, members, language);
     if (!result.ok) {
       setError(result.error);
       return;

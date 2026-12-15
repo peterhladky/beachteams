@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { teamTextsByLanguage, type TeamTexts } from '../constants/teamTexts';
 import { texts, type Texts } from '../i18n/texts';
 import { DEFAULT_LANGUAGE, toLanguage, type Language } from '../i18n/types';
 import { getMyLanguage } from '../services/profile';
@@ -68,4 +69,9 @@ export function useLanguage(): LanguageState {
 
 export function useTexts(): Texts {
   return texts[useLanguage().language];
+}
+
+/** The texts of the Teams screens in the member's language. */
+export function useTeamTexts(): TeamTexts {
+  return teamTextsByLanguage[useLanguage().language];
 }

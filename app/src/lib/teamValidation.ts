@@ -1,4 +1,5 @@
-import { teamTexts } from '../constants/teamTexts';
+import { teamTextsByLanguage } from '../constants/teamTexts';
+import type { Language } from '../i18n/types';
 
 export type Season = 'winter' | 'summer';
 
@@ -48,8 +49,8 @@ export type ScheduleValues = Pick<
 >;
 
 /** Checks the five schedule values; shared by Add Team and Edit schedule so both show the same messages. */
-export function validateSchedule(values: ScheduleValues): TeamErrors {
-  const e = teamTexts.errors;
+export function validateSchedule(values: ScheduleValues, language: Language = 'en'): TeamErrors {
+  const e = teamTextsByLanguage[language].errors;
   const errors: TeamErrors = {};
 
   if (values.weekday === null) errors.weekday = e.weekday;
@@ -70,20 +71,24 @@ export function validateSchedule(values: ScheduleValues): TeamErrors {
 /** The values of an existing team that the owner may change. */
 export type TeamEditValues = ScheduleValues & Pick<TeamFormValues, 'totalCharge' | 'chargePerPerson'>;
 
-function validateCharges(values: Pick<TeamFormValues, 'totalCharge' | 'chargePerPerson'>): TeamErrors {
+function validateCharges(
+  values: Pick<TeamFormValues, 'totalCharge' | 'chargePerPerson'>,
+  language: Language,
+): TeamErrors {
+  const message = teamTextsByLanguage[language].errors.chargeInvalid;
   const errors: TeamErrors = {};
-  if (Number.isNaN(parseCharge(values.totalCharge))) errors.totalCharge = teamTexts.errors.chargeInvalid;
-  if (Number.isNaN(parseCharge(values.chargePerPerson))) errors.chargePerPerson = teamTexts.errors.chargeInvalid;
+  if (Number.isNaN(parseCharge(values.totalCharge))) errors.totalCharge = message;
+  if (Number.isNaN(parseCharge(values.chargePerPerson))) errors.chargePerPerson = message;
   return errors;
 }
 
 /** Checks the values on the Edit team screen: the schedule and the two charges (same texts as Add Team). */
-export function validateTeamEdit(values: TeamEditValues): TeamErrors {
-  return { ...validateSchedule(values), ...validateCharges(values) };
+export function validateTeamEdit(values: TeamEditValues, language: Language = 'en'): TeamErrors {
+  return { ...validateSchedule(values, language), ...validateCharges(values, language) };
 }
 
-export function validateTeam(values: TeamFormValues): TeamErrors {
-  const e = teamTexts.errors;
+export function validateTeam(values: TeamFormValues, language: Language = 'en'): TeamErrors {
+  const e = teamTextsByLanguage[language].errors;
   const errors: TeamErrors = {};
 
   if (!values.season) errors.season = e.season;
@@ -100,7 +105,7 @@ export function validateTeam(values: TeamFormValues): TeamErrors {
   if (court === '') errors.court = e.courtRequired;
   else if (court.length > 2) errors.court = e.courtInvalid;
 
-  Object.assign(errors, validateSchedule(values), validateCharges(values));
+  Object.assign(errors, validateSchedule(values, language), validateCharges(values, language));
 
   return errors;
 }

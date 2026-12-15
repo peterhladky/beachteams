@@ -1,4 +1,111 @@
-export const teamTexts = {
+import type { Language } from '../i18n/types';
+
+type WeekdayText = { label: string; short: string };
+
+export type TeamTexts = {
+  myTeams: string;
+  addTeam: string;
+  empty: string;
+  loadError: string;
+  tryAgain: string;
+  loading: string;
+  save: string;
+  saving: string;
+  saveError: string;
+  formTitle: string;
+  manageTeams: string;
+  inactive: string;
+  showInactive: string;
+  manageEmpty: string;
+  manageLoadError: string;
+  manageSaveError: string;
+  editTitle: string;
+  editEntry: string;
+  editLoadError: string;
+  editLoading: string;
+  editSaveError: string;
+  roster: {
+    heading: string;
+    loading: string;
+    loadError: string;
+    confirmTitle: (name: string) => string;
+    remove: string;
+    marked: string;
+  };
+  deactivateTitle: string;
+  cancel: string;
+  deactivate: string;
+  activeLabel: string;
+  done: string;
+  notSet: string;
+  members: {
+    label: string;
+    placeholder: string;
+    none: string;
+    searching: string;
+    searchError: string;
+    chosen: string;
+    remove: string;
+  };
+  external: {
+    title: string;
+    note: string;
+    nameLabel: string;
+    contactLabel: string;
+    email: string;
+    whatsapp: string;
+    add: string;
+    remove: string;
+    marker: string;
+    errors: {
+      nameLength: string;
+      nameTaken: string;
+      email: string;
+      whatsapp: string;
+      contactTaken: string;
+    };
+  };
+  players: {
+    loadError: string;
+    owner: string;
+    loading: string;
+  };
+  labels: {
+    season: string;
+    year: string;
+    place: string;
+    court: string;
+    weekday: string;
+    startTime: string;
+    endTime: string;
+    seasonStart: string;
+    seasonEnd: string;
+    totalCharge: string;
+    chargePerPerson: string;
+  };
+  errors: {
+    season: string;
+    yearRequired: string;
+    yearInvalid: string;
+    placeRequired: string;
+    placeInvalid: string;
+    courtRequired: string;
+    courtInvalid: string;
+    weekday: string;
+    startTime: string;
+    endTime: string;
+    endBeforeStart: string;
+    seasonStart: string;
+    seasonEnd: string;
+    seasonEndBeforeStart: string;
+    chargeInvalid: string;
+  };
+  seasons: { winter: string; summer: string };
+  /** Index 0 = Monday ... 6 = Sunday. */
+  weekdays: WeekdayText[];
+};
+
+const en: TeamTexts = {
   myTeams: 'My Teams',
   addTeam: 'Add Team',
   empty: 'The list is empty.',
@@ -96,8 +203,134 @@ export const teamTexts = {
     seasonEndBeforeStart: 'The season end date cannot be before the start date.',
     chargeInvalid: 'Enter an amount of 0 or more with at most 2 decimals.',
   },
-} as const;
+  seasons: { winter: 'Winter', summer: 'Summer' },
+  weekdays: [
+    { label: 'Monday', short: 'Mon' },
+    { label: 'Tuesday', short: 'Tue' },
+    { label: 'Wednesday', short: 'Wed' },
+    { label: 'Thursday', short: 'Thu' },
+    { label: 'Friday', short: 'Fri' },
+    { label: 'Saturday', short: 'Sat' },
+    { label: 'Sunday', short: 'Sun' },
+  ],
+};
 
+const sk: TeamTexts = {
+  myTeams: 'Moje tímy',
+  addTeam: 'Pridať tím',
+  empty: 'Zoznam je prázdny.',
+  loadError: 'Tvoje tímy sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+  tryAgain: 'Skúsiť znova',
+  loading: 'Načítavajú sa tvoje tímy',
+  save: 'Uložiť',
+  saving: 'Ukladá sa...',
+  saveError: 'Tím sa nepodarilo uložiť. Skontroluj pripojenie a skús to znova.',
+  formTitle: 'Pridať tím',
+  manageTeams: 'Spravovať tímy',
+  inactive: 'Neaktívny',
+  showInactive: 'Zobraziť neaktívne tímy',
+  manageEmpty: 'Zatiaľ nevlastníš žiadny tím.',
+  manageLoadError: 'Tvoje tímy sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+  manageSaveError: 'Zmenu sa nepodarilo uložiť. Skontroluj pripojenie a skús to znova.',
+  editTitle: 'Upraviť tím',
+  editEntry: 'Upraviť tím',
+  editLoadError: 'Tento tím sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+  editLoading: 'Načítava sa tím',
+  editSaveError: 'Zmeny sa nepodarilo uložiť. Skontroluj pripojenie a skús to znova.',
+  roster: {
+    heading: 'Súčasní členovia',
+    loading: 'Načítavajú sa členovia',
+    loadError: 'Členov sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.',
+    confirmTitle: (name: string) => `Odstrániť ${name} z tohto tímu?`,
+    remove: 'Odstrániť',
+    marked: 'Odstráni sa po stlačení Uložiť',
+  },
+  deactivateTitle: 'Deaktivovať tento tím?',
+  cancel: 'Zrušiť',
+  deactivate: 'Deaktivovať',
+  activeLabel: 'Aktívny',
+  done: 'Hotovo',
+  notSet: 'nezadané',
+  members: {
+    label: 'Členovia',
+    placeholder: 'Hľadať podľa používateľského mena',
+    none: 'Nenašli sa žiadni členovia',
+    searching: 'Hľadá sa...',
+    searchError: 'Teraz sa nedá hľadať. Tím môžeš aj tak uložiť.',
+    chosen: 'Vybraní členovia',
+    remove: 'Odstrániť',
+  },
+  external: {
+    title: 'Externí hráči',
+    note: 'Pridávaj len ľudí, ktorí s tým súhlasia.',
+    nameLabel: 'Meno hráča',
+    contactLabel: 'Kontakt',
+    email: 'E-mail',
+    whatsapp: 'WhatsApp',
+    add: 'Pridať',
+    remove: 'Odstrániť',
+    marker: 'externý',
+    errors: {
+      nameLength: 'Zadaj 3 až 20 znakov.',
+      nameTaken: 'Toto meno už v zozname je.',
+      email: 'Toto nevyzerá ako e-mailová adresa.',
+      whatsapp: 'Použi medzinárodné číslo, napr. +421 900 000 000.',
+      contactTaken: 'Tento kontakt už v zozname je.',
+    },
+  },
+  players: {
+    loadError: 'Hráčov sa nepodarilo načítať. Skús to znova.',
+    owner: 'vlastník',
+    loading: 'Načítavajú sa hráči',
+  },
+  labels: {
+    season: 'Sezóna',
+    year: 'Rok',
+    place: 'Miesto',
+    court: 'Kurt',
+    weekday: 'Deň v týždni',
+    startTime: 'Začiatok',
+    endTime: 'Koniec',
+    seasonStart: 'Začiatok sezóny',
+    seasonEnd: 'Koniec sezóny',
+    totalCharge: 'Celková cena kurtu (EUR, nepovinné)',
+    chargePerPerson: 'Cena na osobu (EUR, nepovinné)',
+  },
+  errors: {
+    season: 'Vyber zimu alebo leto.',
+    yearRequired: 'Zadaj rok.',
+    yearInvalid: 'Rok musí mať 4 číslice.',
+    placeRequired: 'Zadaj miesto.',
+    placeInvalid: 'Miesto môže mať najviac 2 slová a 30 znakov.',
+    courtRequired: 'Zadaj kurt.',
+    courtInvalid: 'Kurt môže mať najviac 2 znaky.',
+    weekday: 'Vyber deň v týždni.',
+    startTime: 'Vyber čas začiatku.',
+    endTime: 'Vyber čas konca.',
+    endBeforeStart: 'Koniec musí byť po začiatku.',
+    seasonStart: 'Vyber začiatok sezóny.',
+    seasonEnd: 'Vyber koniec sezóny.',
+    seasonEndBeforeStart: 'Koniec sezóny nemôže byť pred jej začiatkom.',
+    chargeInvalid: 'Zadaj sumu 0 alebo viac s najviac 2 desatinnými miestami.',
+  },
+  seasons: { winter: 'Zima', summer: 'Leto' },
+  weekdays: [
+    { label: 'pondelok', short: 'Po' },
+    { label: 'utorok', short: 'Ut' },
+    { label: 'streda', short: 'St' },
+    { label: 'štvrtok', short: 'Št' },
+    { label: 'piatok', short: 'Pi' },
+    { label: 'sobota', short: 'So' },
+    { label: 'nedeľa', short: 'Ne' },
+  ],
+};
+
+export const teamTextsByLanguage: Record<Language, TeamTexts> = { en, sk };
+
+/** English texts (the default language). */
+export const teamTexts = en;
+
+/** English names, kept for code that is not translated yet (Play calendar, #111). */
 export const SEASONS = [
   { value: 'winter', label: 'Winter' },
   { value: 'summer', label: 'Summer' },

@@ -2,13 +2,15 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useLanguage, useTeamTexts } from '../hooks/useLanguage';
 import { useManageTeams } from '../hooks/useManageTeams';
 import { formatPlaceCourt, formatSeason, formatTimeRange, formatWeekday } from '../lib/teamFormat';
 
 export function ManageTeamsScreen() {
   const router = useRouter();
+  const { language } = useLanguage();
+  const teamTexts = useTeamTexts();
   const { state, retry, setActive, saving, saveError } = useManageTeams();
 
   return (
@@ -52,7 +54,7 @@ export function ManageTeamsScreen() {
 
         {state.status === 'ready'
           ? state.teams.map((team) => {
-              const season = formatSeason(team.season, team.year);
+              const season = formatSeason(team.season, team.year, language);
               const place = formatPlaceCourt(team.place, team.court);
               return (
                 <View key={team.id} testID={`team-row-${team.id}`} style={styles.row}>
@@ -64,7 +66,7 @@ export function ManageTeamsScreen() {
                   >
                     <Text style={styles.text}>{season}</Text>
                     <Text style={styles.text}>{place}</Text>
-                    <Text style={styles.text}>{formatWeekday(team.weekday)}</Text>
+                    <Text style={styles.text}>{formatWeekday(team.weekday, language)}</Text>
                     <Text style={styles.text}>{formatTimeRange(team.startTime, team.endTime)}</Text>
                     {team.active ? null : <Text style={styles.inactive}>{teamTexts.inactive}</Text>}
                   </Pressable>

@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { teamTexts } from '../constants/teamTexts';
 import { theme } from '../constants/theme';
+import { useTeamTexts } from '../hooks/useLanguage';
 import type { TeamPlayer } from '../services/teams';
 
 export type PlayersState =
@@ -10,6 +10,7 @@ export type PlayersState =
   | { status: 'ready'; players: TeamPlayer[] };
 
 export function TeamPlayers({ state, onRetry }: { state: PlayersState; onRetry: () => void }) {
+  const teamTexts = useTeamTexts();
   if (state.status === 'loading') {
     return (
       <View style={styles.box}>
