@@ -232,7 +232,8 @@ describe('REQ-42: Show or hide inactive teams with a switch on My Teams', () => 
     await turn(true);
     expect(await screen.findByText('Draždiak/1', { hidden: true })).toBeTruthy();
     expect(screen.queryByTestId('teams-empty', { hidden: true })).toBeNull();
-    expect(screen.getByText('Inactive', { hidden: true })).toBeTruthy();
+    // REQ-120 replaced this: no "Inactive" marker text on My Teams rows; the inactive row itself is listed.
+    expect(await screen.findByTestId('team-row-i1', { hidden: true })).toBeTruthy();
   });
 
   it.each(['reject', 'error'] as const)(
