@@ -63,11 +63,18 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
         onPress={toggle}
         style={styles.header}
       >
-        <Text style={textStyle}>{season}</Text>
-        <Text style={textStyle}>{placeCourt}</Text>
-        <Text style={textStyle}>{weekday}</Text>
-        <Text style={textStyle}>{times}</Text>
-        <Text style={textStyle}>{playerCount}</Text>
+        <View style={styles.line}>
+          <Text style={textStyle}>{season}</Text>
+          <Text style={[textStyle, styles.splitter]}>|</Text>
+          <Text style={textStyle}>{placeCourt}</Text>
+        </View>
+        <View style={styles.line}>
+          <Text style={textStyle}>{weekday}</Text>
+          <Text style={[textStyle, styles.splitter]}>|</Text>
+          <Text style={textStyle}>{times}</Text>
+          <Text style={[textStyle, styles.splitter]}>|</Text>
+          <Text style={textStyle}>{playerCount}</Text>
+        </View>
       </Pressable>
       {expanded && players ? <TeamPlayers state={players} onRetry={() => void load()} /> : null}
     </View>
@@ -89,6 +96,13 @@ const styles = StyleSheet.create({
     gap: 2,
     minHeight: 44,
   },
+  line: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splitter: { marginHorizontal: 8 },
   text: { fontSize: 16, color: theme.rowText, textAlign: 'center' },
   owned: { fontWeight: 'bold' },
   normal: { fontWeight: '400' },
