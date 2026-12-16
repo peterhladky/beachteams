@@ -13,6 +13,15 @@ import {
 import { listTeamPlayers, type ListedTeam } from '../services/teams';
 import { TeamPlayers, type PlayersState } from './TeamPlayers';
 
+// Small volleyball ball between the parts of a row (decorative, hidden from screen readers).
+function Splitter() {
+  return (
+    <Text style={styles.splitter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      🏐
+    </Text>
+  );
+}
+
 export function TeamListItem({ team }: { team: ListedTeam }) {
   const { language } = useLanguage();
   const teamTexts = useTeamTexts();
@@ -65,14 +74,14 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
       >
         <View style={styles.line}>
           <Text style={textStyle}>{season}</Text>
-          <Text style={[textStyle, styles.splitter]}>|</Text>
+          <Splitter />
           <Text style={textStyle}>{placeCourt}</Text>
         </View>
         <View style={styles.line}>
           <Text style={textStyle}>{weekday}</Text>
-          <Text style={[textStyle, styles.splitter]}>|</Text>
+          <Splitter />
           <Text style={textStyle}>{times}</Text>
-          <Text style={[textStyle, styles.splitter]}>|</Text>
+          <Splitter />
           <Text style={textStyle}>{playerCount}</Text>
         </View>
       </Pressable>
@@ -102,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  splitter: { marginHorizontal: 8 },
+  splitter: { marginHorizontal: 8, fontSize: 12, textAlign: 'center' },
   text: { fontSize: 16, color: theme.rowText, textAlign: 'center' },
   owned: { fontWeight: 'bold' },
   normal: { fontWeight: '400' },
