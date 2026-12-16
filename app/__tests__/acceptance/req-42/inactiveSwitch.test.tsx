@@ -164,15 +164,14 @@ describe('REQ-42: Show or hide inactive teams with a switch on My Teams', () => 
     await screen.findByText('Slávia/3', { hidden: true });
     await turn(true);
     await screen.findByText('Draždiak/1', { hidden: true });
+    // REQ-120 replaced this: inactive = another colour (no longer red) + italic, and no "Inactive" marker text.
+    const activeColor = styleOf(screen.getByText('Slávia/3', { hidden: true })).color;
     for (const text of ['Draždiak/1', 'W/25', 'Wed', '20:00 - 21:30']) {
       const node = screen.getByText(text, { hidden: true });
-      expect(isRed(node)).toBe(true);
+      expect(styleOf(node).color).not.toBe(activeColor);
       expect(isItalic(node)).toBe(true);
     }
-    const marks = screen.getAllByText('Inactive', { hidden: true });
-    expect(marks).toHaveLength(1);
-    expect(isRed(marks[0])).toBe(true);
-    expect(isItalic(marks[0])).toBe(true);
+    expect(screen.queryByText('Inactive', { hidden: true })).toBeNull();
     for (const text of ['Slávia/3', 'S/26', 'Mon', '18:00 - 19:30']) {
       const node = screen.getByText(text, { hidden: true });
       expect(isRed(node)).toBe(false);
@@ -233,7 +232,8 @@ describe('REQ-42: Show or hide inactive teams with a switch on My Teams', () => 
     await turn(true);
     expect(await screen.findByText('Draždiak/1', { hidden: true })).toBeTruthy();
     expect(screen.queryByTestId('teams-empty', { hidden: true })).toBeNull();
-    expect(screen.getByText('Inactive', { hidden: true })).toBeTruthy();
+    // REQ-120 replaced this: no "Inactive" marker text on My Teams rows; the inactive row itself is listed.
+    expect(await screen.findByTestId('team-row-i1', { hidden: true })).toBeTruthy();
   });
 
   it.each(['reject', 'error'] as const)(

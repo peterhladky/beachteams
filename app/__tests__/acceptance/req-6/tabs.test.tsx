@@ -43,7 +43,6 @@ jest.mock('react-native-safe-area-context', () => {
 
 const TABS = ['My Teams', 'Play calendar', 'My replacements', 'My profile'] as const;
 const BLUE = '#0033A0';
-const YELLOW = '#FFD100';
 
 function setWindow(metrics: Metrics) {
   mockMetrics = metrics;
@@ -200,22 +199,28 @@ describe('REQ-6: Blue/yellow bottom tab navigation with placeholder screens', ()
     expect(getTab('Play calendar').props.accessibilityState?.selected).toBe(true);
   });
 
+  // REQ-120 replaced this criterion: the selected label is no longer yellow; it only differs from the others.
   it('AC-4: the selected tab is yellow #FFD100, the others a different colour', async () => {
     await openApp();
     for (const selected of TABS) {
       await fireEvent.press(getTab(selected));
-      expect(colorOf(tabLabelText(selected), 'color')).toBe(YELLOW.toLowerCase());
+      const selectedColor = colorOf(tabLabelText(selected), 'color');
+      expect(selectedColor).toBeTruthy();
       for (const other of TABS.filter((n) => n !== selected)) {
         const c = colorOf(tabLabelText(other), 'color');
         expect(c).toBeTruthy();
-        expect(c).not.toBe(YELLOW.toLowerCase());
+        expect(c).not.toBe(selectedColor);
       }
     }
   });
 
+  // REQ-120 replaced this criterion: the tab bar is light, no longer blue #0033A0.
   it('AC-4: the tab bar background is blue #0033A0', async () => {
     await openApp();
-    expect(colorOf(tabBarOf('My Teams'), 'backgroundColor')).toBe(BLUE.toLowerCase());
+    const bg = colorOf(tabBarOf('My Teams'), 'backgroundColor') as string;
+    expect(bg).not.toBe(BLUE.toLowerCase());
+    const rgb = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+    expect((0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255).toBeGreaterThanOrEqual(0.9);
   });
 
   it('AC-5: the screen background is white and the name text is dark', async () => {

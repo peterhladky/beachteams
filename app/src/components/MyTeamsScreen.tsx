@@ -53,7 +53,7 @@ export function MyTeamsScreen() {
         </View>
 
         {state.status === 'loading' ? (
-          <ActivityIndicator accessibilityLabel={teamTexts.loading} color={theme.blue} />
+          <ActivityIndicator accessibilityLabel={teamTexts.loading} color={theme.primary} />
         ) : null}
 
         {state.status === 'error' ? (
@@ -87,7 +87,7 @@ export function MyTeamsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.white },
   content: { padding: 20, gap: 12 },
-  title: { fontSize: 24, fontWeight: '600', color: theme.text },
+  title: { fontSize: 24, fontWeight: '600', color: theme.rowText, textAlign: 'center', alignSelf: 'stretch' },
   body: { fontSize: 16, color: theme.text },
   block: { gap: 8 },
   buttonRow: { flexDirection: 'row', gap: 12 },
@@ -101,10 +101,10 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   switchLabel: { fontSize: 16, color: theme.text, flexShrink: 1 },
-  error: { fontSize: 16, color: '#B00020' },
+  error: { fontSize: 16, color: theme.error },
   button: {
-    backgroundColor: theme.blue,
-    borderRadius: 8,
+    backgroundColor: theme.primary,
+    borderRadius: 24,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',

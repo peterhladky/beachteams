@@ -195,7 +195,9 @@ describe('REQ-110: Show Teams screens in English or Slovak per saved language', 
       expect(queryText('Neaktívny')).toBeNull();
       await fireEvent(screen.getByRole('switch', { name: 'Zobraziť neaktívne tímy', ...H }), 'valueChange', true);
       await screen.findByTestId('team-row-i1', H);
-      expect(within(rowOf('i1')).getByText('Neaktívny', H)).toBeTruthy();
+      // REQ-120 replaced this: no marker text on My Teams rows; the row's accessibility label says it instead.
+      expect(within(rowOf('i1')).queryByText('Neaktívny', H)).toBeNull();
+      expect(String(within(rowOf('i1')).getByRole('button', H).props.accessibilityLabel ?? '')).toMatch(/neaktívn/i);
       expect(queryText('Inactive')).toBeNull();
     });
 
@@ -705,7 +707,9 @@ describe('REQ-110: Show Teams screens in English or Slovak per saved language', 
       expect(within(await screen.findByTestId('team-row-a1', H)).getByText('Mon', H)).toBeTruthy();
       expect(queryText('Zobraziť neaktívne tímy')).toBeNull();
       await fireEvent(screen.getByRole('switch', { name: 'Show inactive teams', ...H }), 'valueChange', true);
-      expect(await screen.findByText('Inactive', H)).toBeTruthy();
+      // REQ-120 replaced this: no marker text on My Teams rows; the row's accessibility label says it instead.
+      expect(await screen.findByTestId('team-row-i1', H)).toBeTruthy();
+      expect(String(within(rowOf('i1')).getByRole('button', H).props.accessibilityLabel ?? '')).toMatch(/inactive/i);
       await fireEvent.press(within(rowOf('a1')).getByRole('button', H));
       expect(await screen.findByText('Olga (owner)', H)).toBeTruthy();
       expect(text('Ivana (external)')).toBeTruthy();
