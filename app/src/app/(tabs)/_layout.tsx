@@ -24,9 +24,13 @@ export default function TabsLayout() {
       backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.yellow,
-        tabBarInactiveTintColor: theme.inactiveTab,
-        tabBarStyle: { backgroundColor: theme.blue },
+        tabBarActiveTintColor: theme.tabActive,
+        tabBarInactiveTintColor: theme.tabInactive,
+        tabBarStyle: {
+          backgroundColor: theme.tabBarBackground,
+          borderTopWidth: 1,
+          borderTopColor: theme.tabBarBorder,
+        },
       }}
     >
       {TABS.map((tab) => {

@@ -47,20 +47,27 @@ export function TeamListItem({ team }: { team: ListedTeam }) {
   const weight = team.isOwner ? styles.owned : styles.normal;
   const textStyle = team.active ? [styles.text, weight] : [styles.text, weight, styles.inactive];
 
+  const season = formatSeason(team.season, team.year, language);
+  const placeCourt = formatPlaceCourt(team.place, team.court);
+  const weekday = formatWeekday(team.weekday, language);
+  const times = formatTimeRange(team.startTime, team.endTime);
+  const playerCount = formatPlayers(team.players);
+  const label = [season, placeCourt, weekday, times, playerCount, ...(team.active ? [] : [teamTexts.inactive])].join(', ');
+
   return (
     <View testID={`team-row-${team.id}`} style={styles.row}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={label}
         accessibilityState={{ expanded }}
         onPress={toggle}
         style={styles.header}
       >
-        <Text style={textStyle}>{formatSeason(team.season, team.year, language)}</Text>
-        <Text style={textStyle}>{formatPlaceCourt(team.place, team.court)}</Text>
-        <Text style={textStyle}>{formatWeekday(team.weekday, language)}</Text>
-        <Text style={textStyle}>{formatTimeRange(team.startTime, team.endTime)}</Text>
-        <Text style={textStyle}>{formatPlayers(team.players)}</Text>
-        {team.active ? null : <Text style={textStyle}>{teamTexts.inactive}</Text>}
+        <Text style={textStyle}>{season}</Text>
+        <Text style={textStyle}>{placeCourt}</Text>
+        <Text style={textStyle}>{weekday}</Text>
+        <Text style={textStyle}>{times}</Text>
+        <Text style={textStyle}>{playerCount}</Text>
       </Pressable>
       {expanded && players ? <TeamPlayers state={players} onRetry={() => void load()} /> : null}
     </View>
@@ -72,18 +79,18 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 2,
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    borderBottomColor: theme.divider,
     backgroundColor: theme.white,
   },
   header: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'column',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+    gap: 2,
     minHeight: 44,
   },
-  text: { fontSize: 16, color: theme.text },
+  text: { fontSize: 16, color: theme.rowText, textAlign: 'center' },
   owned: { fontWeight: 'bold' },
   normal: { fontWeight: '400' },
-  inactive: { color: '#B00020', fontStyle: 'italic' },
+  inactive: { color: theme.rowTextInactive, fontStyle: 'italic' },
 });
