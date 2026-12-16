@@ -107,12 +107,13 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
     expect(inRow.queryByText('Inactive', { hidden: true })).toBeNull();
   });
 
+  // REQ-120 replaced this criterion: the "Inactive" marker text is gone from My Teams rows.
   it('AC-5: an inactive team row on My Teams still shows the "Inactive" marker', async () => {
     backend.seed(second());
     await openMyTeams();
     await fireEvent(await screen.findByRole('switch', { name: 'Show inactive teams', hidden: true }), 'valueChange', true);
     const row = await screen.findByTestId('team-row-i1', { hidden: true });
-    expect(within(row).getByText('Inactive', { hidden: true })).toBeTruthy();
+    expect(within(row).queryByText('Inactive', { hidden: true })).toBeNull();
     expect(within(row).getByText('Draždiak/1', { hidden: true })).toBeTruthy();
   });
 

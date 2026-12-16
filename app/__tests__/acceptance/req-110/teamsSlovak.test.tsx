@@ -195,7 +195,9 @@ describe('REQ-110: Show Teams screens in English or Slovak per saved language', 
       expect(queryText('Neaktívny')).toBeNull();
       await fireEvent(screen.getByRole('switch', { name: 'Zobraziť neaktívne tímy', ...H }), 'valueChange', true);
       await screen.findByTestId('team-row-i1', H);
-      expect(within(rowOf('i1')).getByText('Neaktívny', H)).toBeTruthy();
+      // REQ-120 replaced this: no marker text on My Teams rows; the row's accessibility label says it instead.
+      expect(within(rowOf('i1')).queryByText('Neaktívny', H)).toBeNull();
+      expect(String(within(rowOf('i1')).getByRole('button', H).props.accessibilityLabel ?? '')).toMatch(/neaktívn/i);
       expect(queryText('Inactive')).toBeNull();
     });
 
