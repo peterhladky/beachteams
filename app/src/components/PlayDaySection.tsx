@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -55,7 +56,10 @@ export function PlayDaySection({ date, plays }: Props) {
                 }}
                 style={styles.plus}
               >
-                <Text style={styles.plusText}>+</Text>
+                <Ionicons name="swap-horizontal" size={28} color={theme.white} />
+                <View style={styles.badge}>
+                  <Text style={styles.plusText}>+</Text>
+                </View>
               </Pressable>
             ) : null}
           </View>
@@ -109,7 +113,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  plusText: { color: theme.white, fontSize: 24, fontWeight: '600' },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: theme.text,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  plusText: { color: theme.white, fontSize: 14, fontWeight: '700', lineHeight: 16 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
   formCard: { backgroundColor: theme.white, borderRadius: 12, padding: 20, gap: 12, maxHeight: '90%' },
 });
