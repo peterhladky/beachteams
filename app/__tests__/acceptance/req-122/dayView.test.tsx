@@ -126,6 +126,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await waitFor(() => expect(monthTitle()).toBe('July 2026'));
     await screen.findByTestId('day-select-2026-07-08', H);
     await fireEvent.press(screen.getByTestId('day-select-2026-07-08', H));
+    await screen.findByTestId('day-section', H); // REQ-121: a tap only selects the day
+    await fireEvent.press(tab('Day'));
     await screen.findByTestId('day-view', H);
     expect(dayTitle()).toMatch(/July/);
     expect(dayTitle()).toMatch(/\b8\b/);

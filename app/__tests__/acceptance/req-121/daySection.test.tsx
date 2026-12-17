@@ -36,11 +36,13 @@ const FUTURE = '2026-06-22';
 const OWNER = 'user-owner';
 const MEMBER = 'user-member';
 
-let realRpc: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+const realRpc = offers.rpc.getMockImplementation()! as (
+  name: string,
+  args: Record<string, unknown>,
+) => Promise<unknown>;
 
 beforeEach(() => {
   offers.reset();
-  realRpc = offers.rpc.getMockImplementation()!;
   offers.rpc.mockImplementation(realRpc as never);
   jest.useFakeTimers({ now: new Date(`${TODAY}T12:00:00`), doNotFake: [...REAL_TIMERS_KEPT] });
 

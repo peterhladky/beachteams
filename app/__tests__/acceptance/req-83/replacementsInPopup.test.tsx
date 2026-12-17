@@ -146,7 +146,10 @@ describe('REQ-83: Show accepted replacement players in the play pop-up', () => {
     backend.state.replacements[`t1|${FUTURE}`] = []; // she took the application back
     await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
     await screen.findByText('Mia Member', H);
-    await waitFor(() => expect(replacementCalls()).toHaveLength(2));
+    // REQ-121: the selected day's plays (TODAY also has one) load their details too; count only FUTURE.
+    await waitFor(() =>
+      expect(replacementCalls().filter(([, a]) => (a as { p_play_date: string }).p_play_date === FUTURE)).toHaveLength(2),
+    );
     expect(screen.queryByText('Rita Replace', H)).toBeNull();
     expect(screen.queryByText('(R)', H)).toBeNull();
   });
