@@ -35,7 +35,7 @@ export function PlayDayItem({ play, expanded, onToggle }: Props) {
 }
 
 /** Mounted only while the play is expanded, so nothing is fetched for collapsed plays. */
-function PlayDayDetails({ play }: { play: Play }) {
+export function PlayDayDetails({ play }: { play: Play }) {
   const playTexts = usePlayTexts();
   const { state, retry } = usePlayPlayers(play.teamId, play.asReplacement ? play.date : undefined);
   const replacements = usePlayReplacements(play.teamId, play.date);

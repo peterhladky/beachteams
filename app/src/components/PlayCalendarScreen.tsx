@@ -15,9 +15,10 @@ import { theme } from '../constants/theme';
 import { usePlayTexts } from '../hooks/useLanguage';
 import { usePlayCalendar } from '../hooks/usePlayCalendar';
 import { buildMonthGrid, toDateString } from '../lib/calendarGrid';
+import { buildPlaceCodes, placeColor, placeKey } from '../lib/placeCode';
 import type { Play } from '../services/plays';
+import { PlayDaySection } from './PlayDaySection';
 import { PlayDayView } from './PlayDayView';
-import { PlayPlayersModal } from './PlayPlayersModal';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -26,7 +27,6 @@ export function PlayCalendarScreen() {
   const focused = useIsFocused();
   const playTexts = usePlayTexts();
   const { month, state, selectedDate, retry, previous, next, selectDate, shiftDay } = usePlayCalendar();
-  const [selected, setSelected] = useState<Play | null>(null);
   const [tab, setTab] = useState<'month' | 'day'>('month');
 
   const openDay = (date: string) => {
@@ -42,6 +42,11 @@ export function PlayCalendarScreen() {
     }
     return map;
   }, [state]);
+
+  const codes = useMemo(
+    () => buildPlaceCodes(state.status === 'ready' ? state.plays.map((play) => play.place) : []),
+    [state],
+  );
 
   // Swipe left = next month, swipe right = previous month.
   const swipe = useMemo(
@@ -173,10 +178,11 @@ export function PlayCalendarScreen() {
                     <Pressable
                       testID={`day-select-${date}`}
                       accessibilityLabel={playTexts.selectDay(day.day)}
-                      onPress={() => openDay(date)}
-                      style={StyleSheet.absoluteFill}
+                      accessibilityState={{ selected: date === selectedDate }}
+                      onPress={() => selectDate(date)}
+                      style={[StyleSheet.absoluteFill, date === selectedDate ? styles.selectedCell : null]}
                     />
-                    <View pointerEvents="none">
+                    <View pointerEvents="none" style={styles.dayNumberBox}>
                       <Text
                         accessibilityLabel={day.isToday ? `${day.day}, ${playTexts.today}` : undefined}
                         style={[styles.dayNumber, day.isToday ? styles.todayNumber : null]}
@@ -184,42 +190,34 @@ export function PlayCalendarScreen() {
                         {day.day}
                       </Text>
                     </View>
-                    {(playsByDate.get(date) ?? []).map((play, index) => (
-                      <Pressable
-                        key={`${play.teamId}-${index}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={playTexts.entryLabel(play.place, play.court, play.startTime, play.endTime)}
-                        onPress={() => setSelected(play)}
-                        style={styles.play}
-                      >
-                        <Text numberOfLines={1} style={[styles.playText, styles.playPlace]}>{`${play.place.slice(0, 3)} ${play.court}`}</Text>
-                        <Text numberOfLines={1} style={styles.playText}>
-                          {play.startTime}
-                        </Text>
-                        <Text numberOfLines={1} style={styles.playText}>
-                          {play.endTime}
-                        </Text>
-                      </Pressable>
-                    ))}
+                    <View style={styles.blocks}>
+                      {(playsByDate.get(date) ?? []).map((play, index) => (
+                        <Pressable
+                          key={`${play.teamId}-${index}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={playTexts.entryLabel(play.place, play.court, play.startTime, play.endTime)}
+                          onPress={() => selectDate(date)}
+                          style={[styles.playBlock, { backgroundColor: placeColor(play.place) }]}
+                        >
+                          <Text numberOfLines={1} style={styles.blockText}>
+                            {codes.get(placeKey(play.place)) ?? ''}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
                   </View>
                 );
               })}
             </View>
           ))}
         </View>
+
+        {state.status === 'ready' ? (
+          <PlayDaySection date={selectedDate} plays={selectedDate ? (playsByDate.get(selectedDate) ?? []) : []} />
+        ) : null}
           </>
         ) : null}
       </ScrollView>
-
-      {selected ? (
-        <PlayPlayersModal
-          teamId={selected.teamId}
-          date={selected.date}
-          asReplacement={selected.asReplacement}
-          title={`${selected.place} ${selected.court}, ${selected.startTime} - ${selected.endTime}`}
-          onClose={() => setSelected(null)}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
@@ -286,21 +284,24 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: theme.inactiveTab,
     padding: 2,
-    gap: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  // Selected day: thick border (not colour alone) on top of the aria-selected state.
+  selectedCell: { borderWidth: 3, borderColor: theme.blue },
+  dayNumberBox: { position: 'absolute', top: 2, left: 3 },
+  blocks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 2 },
   emptyCell: { backgroundColor: '#F5F7FC' },
   today: { backgroundColor: '#FFF6CC' },
   dayNumber: { fontSize: 12, color: theme.text },
   todayNumber: { fontWeight: '800', textDecorationLine: 'underline' },
-  play: {
-    backgroundColor: theme.blue,
+  playBlock: {
     borderRadius: 4,
-    padding: 2,
+    minWidth: 24,
     minHeight: 24,
-    overflow: 'hidden',
+    paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playText: { fontSize: 10, color: theme.white, textAlign: 'center' },
-  playPlace: { fontWeight: '700' },
+  blockText: { fontSize: 11, fontWeight: '700', color: theme.white, textAlign: 'center' },
 });
