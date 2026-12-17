@@ -41,7 +41,11 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 const getTab = (name: string) => screen.getByRole('tab', { name, hidden: true });
-const getAllTabs = () => screen.getAllByRole('tab', { hidden: true });
+// Only the bottom navigation tabs: REQ-122 adds in-screen Month/Day tabs (role tab) on Play calendar.
+const getAllTabs = () =>
+  screen
+    .getAllByRole('tab', { hidden: true })
+    .filter((t) => (TABS as readonly string[]).includes(t.props.accessibilityLabel));
 
 function styleValue(node: TestInstance, prop: 'color' | 'backgroundColor') {
   const value = StyleSheet.flatten(node.props.style)?.[prop];
