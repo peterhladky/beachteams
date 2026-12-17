@@ -14,8 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../constants/theme';
 import { usePlayTexts } from '../hooks/useLanguage';
 import { usePlayCalendar } from '../hooks/usePlayCalendar';
-import { buildMonthGrid } from '../lib/calendarGrid';
+import { buildMonthGrid, toDateString } from '../lib/calendarGrid';
 import type { Play } from '../services/plays';
+import { PlayDayView } from './PlayDayView';
 import { PlayPlayersModal } from './PlayPlayersModal';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -24,8 +25,14 @@ export function PlayCalendarScreen() {
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
   const playTexts = usePlayTexts();
-  const { month, state, retry, previous, next } = usePlayCalendar();
+  const { month, state, selectedDate, retry, previous, next, selectDate, shiftDay } = usePlayCalendar();
   const [selected, setSelected] = useState<Play | null>(null);
+  const [tab, setTab] = useState<'month' | 'day'>('month');
+
+  const openDay = (date: string) => {
+    selectDate(date);
+    setTab('day');
+  };
 
   const grid = useMemo(() => buildMonthGrid(month.year, month.month, new Date()), [month]);
   const playsByDate = useMemo(() => {
@@ -54,11 +61,45 @@ export function PlayCalendarScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} {...swipe.panHandlers}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        {...(tab === 'month' ? swipe.panHandlers : {})}
+      >
         <Text accessibilityRole="header" style={styles.title}>
           {playTexts.title}
         </Text>
 
+        <View accessibilityRole="tablist" style={styles.tabRow}>
+          {(['month', 'day'] as const).map((id) => {
+            const isSelected = tab === id;
+            const label = id === 'month' ? playTexts.monthTab : playTexts.dayTab;
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="tab"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => (id === 'day' ? openDay(selectedDate ?? toDateString(new Date())) : setTab('month'))}
+                style={[styles.tab, isSelected ? styles.tabSelected : null]}
+              >
+                <Text style={[styles.tabText, isSelected ? styles.tabTextSelected : null]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {tab === 'day' ? (
+          <PlayDayView
+            date={selectedDate ?? toDateString(new Date())}
+            state={state}
+            onRetry={retry}
+            onShiftDay={shiftDay}
+          />
+        ) : null}
+
+        {tab === 'month' ? (
+          <>
         <View style={styles.monthRow}>
           <Pressable
             accessibilityRole="button"
@@ -129,12 +170,20 @@ export function PlayCalendarScreen() {
                     testID={`day-${date}`}
                     style={[styles.cellBox, styles.dayCell, day.isToday ? styles.today : null]}
                   >
-                    <Text
-                      accessibilityLabel={day.isToday ? `${day.day}, ${playTexts.today}` : undefined}
-                      style={[styles.dayNumber, day.isToday ? styles.todayNumber : null]}
-                    >
-                      {day.day}
-                    </Text>
+                    <Pressable
+                      testID={`day-select-${date}`}
+                      accessibilityLabel={playTexts.selectDay(day.day)}
+                      onPress={() => openDay(date)}
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <View pointerEvents="none">
+                      <Text
+                        accessibilityLabel={day.isToday ? `${day.day}, ${playTexts.today}` : undefined}
+                        style={[styles.dayNumber, day.isToday ? styles.todayNumber : null]}
+                      >
+                        {day.day}
+                      </Text>
+                    </View>
                     {(playsByDate.get(date) ?? []).map((play, index) => (
                       <Pressable
                         key={`${play.teamId}-${index}`}
@@ -158,6 +207,8 @@ export function PlayCalendarScreen() {
             </View>
           ))}
         </View>
+          </>
+        ) : null}
       </ScrollView>
 
       {selected ? (
@@ -190,6 +241,20 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, color: theme.text },
   block: { gap: 8 },
   error: { fontSize: 16, color: '#B00020' },
+  tabRow: { flexDirection: 'row', gap: 8 },
+  tab: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.blue,
+    backgroundColor: theme.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabSelected: { backgroundColor: theme.blue },
+  tabText: { fontSize: 16, fontWeight: '600', color: theme.blue },
+  tabTextSelected: { color: theme.white },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   monthTitle: { fontSize: 20, fontWeight: '600', color: theme.text, flexShrink: 1, textAlign: 'center' },
   navButton: {

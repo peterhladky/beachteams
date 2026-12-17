@@ -16,6 +16,32 @@ export function buildMonthGrid(year: number, month: number, today: Date): (DayCe
   return weeks;
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Local date as `YYYY-MM-DD`. */
+export function toDateString(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/** Moves a `YYYY-MM-DD` date by `delta` days, crossing month and year ends. */
+export function shiftDate(dateStr: string, delta: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return toDateString(new Date(y, m - 1, d + delta));
+}
+
+/** Plays ordered by start time, then end time, then place and court. Returns a new array. */
+export function sortPlays<T extends { startTime: string; endTime: string; place: string; court: string }>(
+  plays: T[],
+): T[] {
+  return [...plays].sort(
+    (a, b) =>
+      a.startTime.localeCompare(b.startTime) ||
+      a.endTime.localeCompare(b.endTime) ||
+      a.place.localeCompare(b.place) ||
+      a.court.localeCompare(b.court),
+  );
+}
+
 /** Moves a month (1-12) by `delta` months, crossing year boundaries. */
 export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
   const index = year * 12 + (month - 1) + delta;
