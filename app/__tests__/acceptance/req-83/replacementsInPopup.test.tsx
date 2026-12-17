@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { backend, ME, playTeam } from '../../helpers/playsMock';
 
@@ -52,8 +52,8 @@ afterEach(() => {
 async function openPopup(date: string) {
   await renderRouter(APP_DIR, { initialUrl: '/' });
   await screen.findByRole('button', { name: 'Previous month', ...H });
-  const cell = await screen.findByTestId(`day-${date}`, H);
-  await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+  // REQ-121: selecting the day shows its plays in the section under the calendar (no pop-up)
+  await fireEvent.press(await screen.findByTestId(`day-select-${date}`, H));
   await screen.findByText('Mia Member', H); // team players are loaded
 }
 
@@ -118,7 +118,7 @@ describe('REQ-83: Show accepted replacement players in the play pop-up', () => {
     expect(screen.queryByText(/\(R\)/, H)).toBeNull();
     expect(screen.queryByText(/\d+\s*of\s*\d+/i, H)).toBeNull();
     expect(screen.queryByText(/places?\b/i, H)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
+    expect(screen.getByTestId('day-section', H)).toBeTruthy(); // REQ-121: section instead of pop-up
   });
 
   it('AC-3: for each replacement only the display name and "(R)" are shown', async () => {
@@ -140,12 +140,11 @@ describe('REQ-83: Show accepted replacement players in the play pop-up', () => {
     backend.state.replacements[`t1|${FUTURE}`] = ['Rita Replace'];
     await openPopup(FUTURE);
     await screen.findByText('Rita Replace', H);
-    await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
+    await fireEvent.press(screen.getByTestId(`day-select-${TODAY}`, H)); // REQ-121: another day hides the details
     await waitFor(() => expect(screen.queryByText('Rita Replace', H)).toBeNull());
 
     backend.state.replacements[`t1|${FUTURE}`] = []; // she took the application back
-    const cell = await screen.findByTestId(`day-${FUTURE}`, H);
-    await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+    await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
     await screen.findByText('Mia Member', H);
     await waitFor(() => expect(replacementCalls()).toHaveLength(2));
     expect(screen.queryByText('Rita Replace', H)).toBeNull();
@@ -174,8 +173,7 @@ describe('REQ-83: Show accepted replacement players in the play pop-up', () => {
     expect(screen.getByText('Olivia Owner', H)).toBeTruthy();
     expect(screen.getByText('Mia Member', H)).toBeTruthy();
     expect(screen.queryByText(/\(R\)/, H)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull(); // REQ-121: no pop-up to close
   });
 
   it('AC-7: a server error shows no server details', async () => {
