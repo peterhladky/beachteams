@@ -29,6 +29,12 @@ export function shiftDate(dateStr: string, delta: number): string {
   return toDateString(new Date(y, m - 1, d + delta));
 }
 
+/** Every day of a month (`month` is 1-12) as `YYYY-MM-DD`, in date order. */
+export function daysOfMonth(year: number, month: number): string[] {
+  const count = new Date(year, month, 0).getDate();
+  return Array.from({ length: count }, (_, i) => `${year}-${pad2(month)}-${pad2(i + 1)}`);
+}
+
 /** Plays ordered by start time, then end time, then place and court. Returns a new array. */
 export function sortPlays<T extends { startTime: string; endTime: string; place: string; court: string }>(
   plays: T[],

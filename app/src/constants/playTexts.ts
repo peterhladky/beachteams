@@ -8,9 +8,8 @@ const en = {
   court: 'Court',
   monthTab: 'Month',
   dayTab: 'Day',
-  previousDay: 'Previous day',
-  nextDay: 'Next day',
   emptyDay: 'No plays on this day.',
+  emptyAgendaDay: 'No plays for this day.',
   selectDayHint: 'Select a day to see its plays.',
   selectDay: (day: number): string => `Show day ${day}`,
   empty: 'No plays this month.',
@@ -44,6 +43,7 @@ const en = {
     'December',
   ] as string[],
   weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as string[],
+  weekdaysLong: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as string[],
 };
 
 export type PlayTexts = typeof en;
@@ -56,9 +56,8 @@ const sk: PlayTexts = {
   court: 'Kurt',
   monthTab: 'Mesiac',
   dayTab: 'Deň',
-  previousDay: 'Predošlý deň',
-  nextDay: 'Nasledujúci deň',
   emptyDay: 'Tento deň nie sú žiadne hry.',
+  emptyAgendaDay: 'Tento deň nie sú žiadne hry.',
   selectDayHint: 'Vyber deň a uvidíš jeho hry.',
   selectDay: (day) => `Zobraziť deň ${day}`,
   empty: 'Tento mesiac nie sú žiadne hry.',
@@ -91,6 +90,7 @@ const sk: PlayTexts = {
     'december',
   ],
   weekdays: ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'],
+  weekdaysLong: ['pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'sobota', 'nedeľa'],
 };
 
 export const playTextsByLanguage: Record<Language, PlayTexts> = { en, sk };

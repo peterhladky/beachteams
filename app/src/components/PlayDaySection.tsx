@@ -1,13 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../constants/theme';
 import { useOfferTexts, usePlayTexts } from '../hooks/useLanguage';
-import { isPastDay } from '../lib/offerValidation';
 import type { Play } from '../services/plays';
 import { PlayDayDetails } from './PlayDayItem';
-import { ReplacementOfferForm } from './ReplacementOfferForm';
+import { canCallForReplacement, ReplacementOfferButton, ReplacementOfferModal } from './ReplacementOfferButton';
 
 type Props = {
   /** Selected day (YYYY-MM-DD) or null when no day is selected. */
@@ -46,21 +44,13 @@ export function PlayDaySection({ date, plays }: Props) {
               <Text style={styles.body}>{`${playTexts.court} ${play.court}`}</Text>
               <Text style={styles.body}>{`${play.startTime} - ${play.endTime}`}</Text>
             </View>
-            {!play.asReplacement && !isPastDay(play.date) ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={offerTexts.callButton}
+            {canCallForReplacement(play) ? (
+              <ReplacementOfferButton
                 onPress={() => {
                   setSaved(false);
                   setOfferFor(play);
                 }}
-                style={styles.plus}
-              >
-                <Ionicons name="swap-horizontal" size={28} color={theme.white} />
-                <View style={styles.badge}>
-                  <Text style={styles.plusText}>+</Text>
-                </View>
-              </Pressable>
+              />
             ) : null}
           </View>
           <PlayDayDetails play={play} />
@@ -68,24 +58,14 @@ export function PlayDaySection({ date, plays }: Props) {
       ))}
 
       {offerFor ? (
-        <Modal transparent animationType="fade" onRequestClose={() => setOfferFor(null)}>
-          <View style={styles.backdrop}>
-            <View style={styles.formCard}>
-              <Text style={styles.body}>
-                {`${offerFor.place} ${offerFor.court}, ${offerFor.startTime} - ${offerFor.endTime}`}
-              </Text>
-              <ReplacementOfferForm
-                teamId={offerFor.teamId}
-                date={offerFor.date}
-                onSaved={() => {
-                  setOfferFor(null);
-                  setSaved(true);
-                }}
-                onCancel={() => setOfferFor(null)}
-              />
-            </View>
-          </View>
-        </Modal>
+        <ReplacementOfferModal
+          play={offerFor}
+          onSaved={() => {
+            setOfferFor(null);
+            setSaved(true);
+          }}
+          onCancel={() => setOfferFor(null)}
+        />
       ) : null}
     </View>
   );
@@ -105,26 +85,4 @@ const styles = StyleSheet.create({
   place: { fontSize: 18, fontWeight: '600', color: theme.text },
   body: { fontSize: 16, color: theme.text },
   success: { fontSize: 16, color: theme.text, fontWeight: '600' },
-  plus: {
-    backgroundColor: theme.blue,
-    borderRadius: 8,
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: theme.text,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusText: { color: theme.white, fontSize: 14, fontWeight: '700', lineHeight: 16 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
-  formCard: { backgroundColor: theme.white, borderRadius: 12, padding: 20, gap: 12, maxHeight: '90%' },
 });
