@@ -192,8 +192,7 @@ async function openCalendar() {
 
 async function openPopup(date: string) {
   await openCalendar();
-  const cell = await screen.findByTestId(`day-${date}`, H);
-  await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+  await fireEvent.press(await screen.findByTestId(`day-select-${date}`, H)); // REQ-121: section, not a pop-up
   await screen.findByText('Mia Member', H);
 }
 
@@ -307,8 +306,8 @@ describe('REQ-111: Show Play calendar and replacements in English or Slovak', ()
   describe('Play pop-up', () => {
     it('AC-3: the pop-up has the Slovak title, the Close button and the Slovak player tags', async () => {
       await openPopup(FUTURE);
-      expect(screen.getByRole('header', { name: 'Hráči', ...H })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Zavrieť', ...H })).toBeTruthy();
+      expect(screen.getByTestId('day-section', H)).toBeTruthy(); // REQ-121: the section replaces the pop-up
+      expect(q.button('Zavrieť')).toBeNull();
       expect(screen.getByText('(majiteľ)', H)).toBeTruthy();
       expect(screen.getByText('(externý)', H)).toBeTruthy();
       expect(q.button('Close')).toBeNull();
@@ -319,8 +318,7 @@ describe('REQ-111: Show Play calendar and replacements in English or Slovak', ()
     it('AC-3: while the players load, the loading label is Slovak', async () => {
       hangRpc('play_player_names');
       await openCalendar();
-      const cell = await screen.findByTestId(`day-${FUTURE}`, H);
-      await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+      await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
       expect(await screen.findByLabelText('Načítavajú sa hráči', H)).toBeTruthy();
       expect(q.label('Loading players')).toBeNull();
     });
@@ -328,8 +326,7 @@ describe('REQ-111: Show Play calendar and replacements in English or Slovak', ()
     it('AC-3: when the players fail to load, the error text is Slovak', async () => {
       offers.plays.state.namesFails = 'reject';
       await openCalendar();
-      const cell = await screen.findByTestId(`day-${FUTURE}`, H);
-      await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+      await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
       expect(await screen.findByText('Hráčov sa nepodarilo načítať. Skús to znova.', H)).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Skúsiť znova', ...H })).toBeTruthy();
       expect(q.text(/Could not load/)).toBeNull();
@@ -338,8 +335,7 @@ describe('REQ-111: Show Play calendar and replacements in English or Slovak', ()
     it('AC-3: with no players the empty text is Slovak', async () => {
       offers.plays.state.names = { t1: [] };
       await openCalendar();
-      const cell = await screen.findByTestId(`day-${FUTURE}`, H);
-      await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+      await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
       expect(await screen.findByText('Nie sú žiadni hráči.', H)).toBeTruthy();
       expect(q.text('No players to show.')).toBeNull();
     });
@@ -659,10 +655,9 @@ describe('REQ-111: Show Play calendar and replacements in English or Slovak', ()
       offers.plays.state.replacements[`t1|${FUTURE}`] = ['Rita Replace'];
       await open('/');
       await screen.findByRole('button', { name: 'Previous month', ...H });
-      const cell = await screen.findByTestId(`day-${FUTURE}`, H);
-      await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
+      await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
       await screen.findByText('Mia Member', H);
-      expect(screen.getByRole('header', { name: 'Players', ...H })).toBeTruthy();
+      expect(screen.getByTestId('day-section', H)).toBeTruthy(); // REQ-121: section instead of the pop-up
       expect(screen.getByText('(owner)', H)).toBeTruthy();
       expect(screen.getByText('(external)', H)).toBeTruthy();
       expect(await screen.findByText('(R)', H)).toBeTruthy();
@@ -714,11 +709,10 @@ describe('REQ-111: Show Play calendar and replacements in English or Slovak', ()
         ],
       };
       await open('/');
-      const cell = await screen.findByTestId(`day-${FUTURE}`, H);
-      await fireEvent.press(await within(cell).findByRole('button', { name: /Winter Hall/, ...H }));
+      await fireEvent.press(await screen.findByTestId(`day-select-${FUTURE}`, H));
       expect(await screen.findByText('Sunday', H)).toBeTruthy();
       expect(screen.getByText('Marec Streda', H)).toBeTruthy();
-      expect(screen.getByText('Winter Hall A, 18:00 - 19:30', H)).toBeTruthy();
+      expect(screen.getByText('Winter Hall', H)).toBeTruthy(); // REQ-121: the section shows place and court as separate texts
     });
 
     it.each(['en', 'sk'])('AC-8: typed text is shown unchanged on a card (language %s)', async (language) => {

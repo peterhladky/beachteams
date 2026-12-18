@@ -53,13 +53,6 @@ const cell = (date: string) => screen.getByTestId(`day-${date}`, H);
 const playsIn = (date: string) => within(cell(date)).queryAllByRole('button', H);
 const monthTitle = () => String(screen.getByTestId('month-title', H).props.children);
 
-function textOf(node: Parameters<typeof within>[0]): string {
-  return within(node)
-    .queryAllByText(/./, H)
-    .map((n) => [n.props.children].flat().join(''))
-    .join(' | ');
-}
-
 describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', () => {
   it('AC-1: a month calendar is shown for the current month', async () => {
     await openCalendar();
@@ -94,8 +87,8 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     for (const d of ['01', '08', '15', '22', '29']) {
       const plays = playsIn(`2026-06-${d}`);
       expect(plays).toHaveLength(1);
-      const text = textOf(plays[0]);
-      expect(text).toContain('Alp');
+      const text = String(plays[0].props.accessibilityLabel); // REQ-121: the block shows letters; details are in its label
+      expect(text).toContain('Alpha');
       expect(text).toContain('3');
       expect(text).toContain('18:00');
       expect(text).toContain('19:30');
@@ -113,9 +106,9 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     await findPlays(/Alpha/);
     const plays = playsIn('2026-06-22');
     expect(plays).toHaveLength(2);
-    const texts = plays.map((p) => textOf(p));
-    const alpha = texts.find((t) => t.includes('Alp')) ?? '';
-    const bravo = texts.find((t) => t.includes('Bra')) ?? '';
+    const texts = plays.map((p) => String(p.props.accessibilityLabel)); // REQ-121: details are in the label
+    const alpha = texts.find((t) => t.includes('Alpha')) ?? '';
+    const bravo = texts.find((t) => t.includes('Bravo')) ?? '';
     expect(alpha).toContain('18:00');
     expect(alpha).toContain('19:30');
     expect(bravo).toContain('7');
@@ -221,6 +214,7 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     expect(backend.playsCalls().at(-1)).toEqual([2025, 12]);
   });
 
+  // REQ-121 replaced AC-6: names are listed in the section under the calendar (no pop-up, no Close button).
   it('AC-6: tapping a play opens a pop-up listing the names of the players of that team, and it can be closed', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha' }), playTeam({ id: 't2', place: 'Bravo', start_time: '20:00:00', end_time: '21:00:00' }));
     backend.state.names = {
@@ -238,17 +232,10 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     expect(await screen.findByText('olivia', H)).toBeTruthy();
     expect(screen.getByText('adam', H)).toBeTruthy();
     expect(screen.getByText('Zoe Extern', H)).toBeTruthy();
-    expect(screen.queryByText('Bruno', H)).toBeNull();
     expect(backend.rpc).toHaveBeenCalledWith('play_player_names', { p_team: 't1' });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
-    await waitFor(() => expect(screen.queryByText('olivia', H)).toBeNull());
-    expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull();
-
-    // the other team's play opens its own list
-    await fireEvent.press(within(cell('2026-06-15')).getByRole('button', { name: /Bravo/, ...H }));
-    expect(await screen.findByText('Bruno', H)).toBeTruthy();
-    expect(screen.queryByText('olivia', H)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull(); // REQ-121: no pop-up
+    expect(screen.getByText('Bruno', H)).toBeTruthy(); // both plays of the day are listed in the section
   });
 
   it('AC-6: when the names cannot be loaded the pop-up shows a friendly message and can still be closed', async () => {
@@ -257,10 +244,8 @@ describe('REQ-73: Show my plays in a month calendar on the Play calendar tab', (
     await openCalendar();
     await findPlays(/Alpha/);
     await fireEvent.press(within(cell('2026-06-15')).getByRole('button', { name: /Alpha/, ...H }));
-    expect(await screen.findByRole('button', { name: 'Close', ...H })).toBeTruthy();
     expect(await screen.findByText(/could not load/i, H)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull(); // REQ-121: no pop-up
   });
 
   it('AC-6: no table with contact details is read for the pop-up', async () => {

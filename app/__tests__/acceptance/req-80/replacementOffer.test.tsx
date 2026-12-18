@@ -73,14 +73,12 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const cell = (date: string) => screen.getByTestId(`day-${date}`, H);
-
 async function openPopup(date: string) {
   await renderRouter(APP_DIR, { initialUrl: '/' });
   await screen.findByRole('button', { name: 'Previous month', ...H });
-  const play = await within(await screen.findByTestId(`day-${date}`, H)).findByRole('button', { name: /Alpha/, ...H });
-  await fireEvent.press(play);
-  await screen.findByText('Mia Member', H); // names of the pop-up are loaded
+  // REQ-121: the play details are in the section under the calendar; the "+" button replaces the big button
+  await fireEvent.press(await screen.findByTestId(`day-select-${date}`, H));
+  await screen.findByText('Mia Member', H); // names of the section are loaded
 }
 
 async function openForm(date: string = TODAY) {
@@ -98,8 +96,9 @@ describe('REQ-80: Create and save a replacement offer from a play pop-up', () =>
   it('AC-1: the pop-up of a play today has a button named Call for replacement', async () => {
     await openPopup(TODAY);
     expect(screen.getByRole('button', { name: 'Call for replacement', ...H })).toBeTruthy();
-    // the older pop-up content stays
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
+    // REQ-121: the details are in the section under the calendar, there is no pop-up
+    expect(screen.getByTestId('day-section', H)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull();
   });
 
   it('AC-1: the pop-up of a play in the future has the button', async () => {
@@ -109,13 +108,11 @@ describe('REQ-80: Create and save a replacement offer from a play pop-up', () =>
 
   it('AC-1: the pop-up of a play on a past day has no such button', async () => {
     await openPopup(PAST);
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
+    expect(screen.getByTestId('day-section', H)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Call for replacement', ...H })).toBeNull();
 
     // the same screen does show the button for today's play (the absence above is not just a missing feature)
-    await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull());
-    await fireEvent.press(within(cell(TODAY)).getByRole('button', { name: /Alpha/, ...H }));
+    await fireEvent.press(screen.getByTestId(`day-select-${TODAY}`, H));
     expect(await screen.findByRole('button', { name: 'Call for replacement', ...H })).toBeTruthy();
   });
 
@@ -280,7 +277,7 @@ describe('REQ-80: Create and save a replacement offer from a play pop-up', () =>
     expect(screen.queryByRole('button', { name: 'Save offer', ...H })).toBeNull();
     expect(screen.queryByRole('checkbox', H)).toBeNull();
     expect(screen.getByRole('button', { name: 'Call for replacement', ...H })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
+    expect(screen.getByTestId('day-section', H)).toBeTruthy(); // REQ-121: back at the section, no pop-up
     expect(offers.saves()).toHaveLength(1);
   });
 
@@ -418,8 +415,8 @@ describe('REQ-80: Create and save a replacement offer from a play pop-up', () =>
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save offer', ...H })).toBeNull());
     expect(offers.saves()).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Call for replacement', ...H })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
-    expect(screen.getByText('Mia Member', H)).toBeTruthy(); // the pop-up lists the players again
+    expect(screen.getByTestId('day-section', H)).toBeTruthy(); // REQ-121: back at the section, no pop-up
+    expect(screen.getByText('Mia Member', H)).toBeTruthy(); // the section lists the players again
     expect(screen.queryByText(/offer saved/i, H)).toBeNull();
   });
 

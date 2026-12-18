@@ -126,6 +126,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await waitFor(() => expect(monthTitle()).toBe('July 2026'));
     await screen.findByTestId('day-select-2026-07-08', H);
     await fireEvent.press(screen.getByTestId('day-select-2026-07-08', H));
+    await screen.findByTestId('day-section', H); // REQ-121: a tap only selects the day
+    await fireEvent.press(tab('Day'));
     await screen.findByTestId('day-view', H);
     expect(dayTitle()).toMatch(/July/);
     expect(dayTitle()).toMatch(/\b8\b/);
@@ -152,26 +154,28 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await waitFor(() => expect(monthTitle()).toBe('July 2026'));
   });
 
+  // REQ-121 replaced AC-3: tapping a day cell selects the day on the Month tab (details under the calendar).
   it('AC-3: tapping a day cell (outside a play) selects the Day tab showing that day', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', weekday: 3 })); // Wednesdays: 06-10 has a play
     await openCalendar();
     await screen.findByTestId('day-select-2026-06-10', H);
     await fireEvent.press(screen.getByTestId('day-select-2026-06-10', H));
-    await screen.findByTestId('day-view', H);
-    expect(isSelected('Day')).toBe(true);
-    expect(isSelected('Month')).toBe(false);
-    expect(dayTitle()).toMatch(/\b10\b/);
-    expect(dayTitle()).toMatch(/June/);
-    await waitFor(() => expect(playItems()).toHaveLength(1));
+    await screen.findByTestId('day-section', H);
+    expect(isSelected('Month')).toBe(true);
+    expect(isSelected('Day')).toBe(false);
+    expect(screen.queryByTestId('day-view', H)).toBeNull();
+    expect(screen.getByTestId('day-select-2026-06-10', H).props.accessibilityState?.selected).toBe(true);
+    await waitFor(() => expect(within(screen.getByTestId('day-section', H)).queryAllByTestId(/^section-play-/, H)).toHaveLength(1));
   });
 
   it('AC-3: tapping a day without plays also opens the Day tab for that day', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha' }));
     await openCalendar();
     await fireEvent.press(await screen.findByTestId('day-select-2026-06-17', H));
-    await screen.findByTestId('day-view', H);
-    expect(dayTitle()).toMatch(/\b17\b/);
-    expect(await within(dayView()).findByTestId('day-empty', H)).toBeTruthy();
+    await screen.findByTestId('day-section', H);
+    expect(screen.queryByTestId('day-view', H)).toBeNull();
+    expect(isSelected('Month')).toBe(true);
+    expect(await within(screen.getByTestId('day-section', H)).findByText(/no plays/i, H)).toBeTruthy();
   });
 
   it('AC-3: tapping a play inside the cell opens its pop-up and the tab does not change', async () => {
@@ -181,13 +185,10 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     const cell = await screen.findByTestId('day-2026-06-15', H);
     await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
     expect(await screen.findByText('Olivia Owner', H)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull(); // REQ-121: no pop-up
     expect(isSelected('Month')).toBe(true);
     expect(isSelected('Day')).toBe(false);
     expect(screen.queryByTestId('day-view', H)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Close', ...H }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close', ...H })).toBeNull());
-    expect(isSelected('Month')).toBe(true);
   });
 
   it('AC-4: the date is shown and plays are listed by start time (then end time), each with place, court and HH:MM times', async () => {

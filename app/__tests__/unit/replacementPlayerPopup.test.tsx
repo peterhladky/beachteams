@@ -52,9 +52,9 @@ async function openCalendar() {
 }
 
 async function openHeldPlay() {
-  const cell = await openCalendar();
-  await fireEvent.press(await within(cell).findByRole('button', { name: /Alpha/, ...H }));
-  await screen.findByText('Olivia Owner', H);
+  await openCalendar();
+  await fireEvent.press(await screen.findByTestId(`day-select-${HELD}`, H));
+  await within(await screen.findByTestId('day-section', H)).findByText('Olivia Owner', H);
 }
 
 describe('REQ-83: what a replacement player who is not in the team can see', () => {
@@ -64,7 +64,7 @@ describe('REQ-83: what a replacement player who is not in the team can see', () 
     expect(screen.getAllByRole('button', { name: /Alpha/, ...H })).toHaveLength(1);
   });
 
-  it('AC-10: its pop-up lists the team players and then me with "(R)"', async () => {
+  it('AC-10: its day section lists the team players and then me with "(R)"', async () => {
     await openHeldPlay();
     expect(await screen.findByText('Me Myself', H)).toBeTruthy();
     expect(screen.getByText('(R)', H)).toBeTruthy();
@@ -74,6 +74,6 @@ describe('REQ-83: what a replacement player who is not in the team can see', () 
   it('AC-11: no "Call for replacement" button on a play of a team I am not in', async () => {
     await openHeldPlay();
     expect(screen.queryByRole('button', { name: 'Call for replacement', ...H })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Close', ...H })).toBeTruthy();
+    expect(screen.getByTestId('day-section', H)).toBeTruthy();
   });
 });
