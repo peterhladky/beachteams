@@ -7,6 +7,7 @@ export const theme = {
   // New light look (REQ-120, design variant C "Soft navy + coral"). Used by the tab bar and My Teams.
   primary: '#3A4F8F',
   accent: '#F26B5B',
+  primaryMuted: '#8C93A8',
   tabBarBackground: '#FFFFFF',
   tabBarBorder: '#E6E9F2',
   tabActive: '#3A4F8F',
