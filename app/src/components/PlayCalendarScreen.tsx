@@ -18,7 +18,7 @@ import { buildMonthGrid, toDateString } from '../lib/calendarGrid';
 import { buildPlaceCodes, placeColor, placeKey } from '../lib/placeCode';
 import type { Play } from '../services/plays';
 import { PlayDaySection } from './PlayDaySection';
-import { PlayDayView } from './PlayDayView';
+import { PlayAgendaView } from './PlayAgendaView';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -26,12 +26,23 @@ export function PlayCalendarScreen() {
   // Tab screens stay mounted when you leave them; only the focused one renders its content.
   const focused = useIsFocused();
   const playTexts = usePlayTexts();
-  const { month, state, selectedDate, retry, previous, next, selectDate, shiftDay } = usePlayCalendar();
+  const { month, state, selectedDate, retry, previous, next, selectDate, showMonthOf, loadIfStale } =
+    usePlayCalendar();
   const [tab, setTab] = useState<'month' | 'day'>('month');
+  const [agendaStart, setAgendaStart] = useState<{ date: string; seed: Play[] | null }>({ date: '', seed: null });
 
   const openDay = (date: string) => {
+    // With nothing selected the agenda starts on today, whose month the Month tab may already have loaded.
+    const [y, m] = date.split('-').map(Number);
+    const reusable = selectedDate === null && state.status === 'ready' && y === month.year && m === month.month;
+    setAgendaStart({ date, seed: reusable ? state.plays : null });
     selectDate(date);
     setTab('day');
+  };
+
+  const showMonthTab = () => {
+    setTab('month');
+    loadIfStale();
   };
 
   const grid = useMemo(() => buildMonthGrid(month.year, month.month, new Date()), [month]);
@@ -64,44 +75,53 @@ export function PlayCalendarScreen() {
 
   if (!focused) return null;
 
+  const header = (
+    <>
+      <Text accessibilityRole="header" style={styles.title}>
+        {playTexts.title}
+      </Text>
+
+      <View accessibilityRole="tablist" style={styles.tabRow}>
+        {(['month', 'day'] as const).map((id) => {
+          const isSelected = tab === id;
+          const label = id === 'month' ? playTexts.monthTab : playTexts.dayTab;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: isSelected }}
+              onPress={() => {
+                if (isSelected) return;
+                if (id === 'day') openDay(selectedDate ?? toDateString(new Date()));
+                else showMonthTab();
+              }}
+              style={[styles.tab, isSelected ? styles.tabSelected : null]}
+            >
+              <Text style={[styles.tabText, isSelected ? styles.tabTextSelected : null]}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
+  );
+
+  // The agenda is a list of its own: it must not sit inside the scroll view of the Month tab.
+  if (tab === 'day') {
+    return (
+      <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+        <View style={styles.dayContent}>
+          {header}
+          <PlayAgendaView startDate={agendaStart.date} seed={agendaStart.seed} onTopDateChange={showMonthOf} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        {...(tab === 'month' ? swipe.panHandlers : {})}
-      >
-        <Text accessibilityRole="header" style={styles.title}>
-          {playTexts.title}
-        </Text>
-
-        <View accessibilityRole="tablist" style={styles.tabRow}>
-          {(['month', 'day'] as const).map((id) => {
-            const isSelected = tab === id;
-            const label = id === 'month' ? playTexts.monthTab : playTexts.dayTab;
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="tab"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => (id === 'day' ? openDay(selectedDate ?? toDateString(new Date())) : setTab('month'))}
-                style={[styles.tab, isSelected ? styles.tabSelected : null]}
-              >
-                <Text style={[styles.tabText, isSelected ? styles.tabTextSelected : null]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {tab === 'day' ? (
-          <PlayDayView
-            date={selectedDate ?? toDateString(new Date())}
-            state={state}
-            onRetry={retry}
-            onShiftDay={shiftDay}
-          />
-        ) : null}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} {...swipe.panHandlers}>
+        {header}
 
         {tab === 'month' ? (
           <>
@@ -228,6 +248,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: '#EAF0FB' },
   // Extra top space keeps the calendar clear of the Expo Go settings button.
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 8, paddingTop: 72, paddingBottom: 24, gap: 12 },
+  dayContent: { flex: 1, backgroundColor: '#EAF0FB', paddingHorizontal: 8, paddingTop: 72, gap: 12 },
   calendar: {
     backgroundColor: theme.white,
     borderRadius: 12,

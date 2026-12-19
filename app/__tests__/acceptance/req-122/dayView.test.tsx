@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { backend, playTeam } from '../../helpers/playsMock';
 
@@ -49,16 +49,18 @@ async function openCalendar() {
 const tab = (name: 'Month' | 'Day') => screen.getByRole('tab', { name, ...H });
 const isSelected = (name: 'Month' | 'Day') => tab(name).props.accessibilityState?.selected === true;
 const dayView = () => screen.getByTestId('day-view', H);
-const dayTitle = () => {
-  const node = within(dayView()).getByTestId('day-title', H);
+// REQ-132: the Day tab is an agenda of many days; each day has a heading and its own plays.
+const dayTitle = (date = '2026-06-15') => {
+  const node = within(dayView()).getByTestId(`agenda-heading-${date}`, H);
   return [node.props.children].flat().join('');
 };
 const monthTitle = () => String(screen.getByTestId('month-title', H).props.children);
-const playItems = () => within(dayView()).queryAllByTestId(/^day-play-/, H);
-const playItem = (teamId: string) => within(dayView()).getByTestId(`day-play-${teamId}`, H);
-const expanded = (teamId: string) => playItem(teamId).props.accessibilityState?.expanded === true;
-const prevDay = () => screen.getByRole('button', { name: 'Previous day', ...H });
-const nextDay = () => screen.getByRole('button', { name: 'Next day', ...H });
+const dayOf = (date: string) => within(within(dayView()).getByTestId(`agenda-day-${date}`, H));
+const playItems = (date = '2026-06-15') => dayOf(date).queryAllByTestId(/^day-play-/, H);
+const playItem = (teamId: string, date = '2026-06-15') => dayOf(date).getByTestId(`day-play-${teamId}`, H);
+const expanded = (teamId: string, date = '2026-06-15') =>
+  playItem(teamId, date).props.accessibilityState?.expanded === true;
+const agendaDates = () => (screen.getByTestId('agenda-list', H).props.data as { date: string }[]).map((d) => d.date);
 
 function textOf(node: Parameters<typeof within>[0]): string {
   return within(node)
@@ -115,7 +117,6 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     expect(isSelected('Month')).toBe(false);
     expect(dayTitle()).toMatch(/15/);
     expect(dayTitle()).toMatch(/June/);
-    expect(dayTitle()).toMatch(/2026/);
     await waitFor(() => expect(playItems()).toHaveLength(1)); // Monday
   });
 
@@ -129,8 +130,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await screen.findByTestId('day-section', H); // REQ-121: a tap only selects the day
     await fireEvent.press(tab('Day'));
     await screen.findByTestId('day-view', H);
-    expect(dayTitle()).toMatch(/July/);
-    expect(dayTitle()).toMatch(/\b8\b/);
+    expect(dayTitle('2026-07-08')).toMatch(/July/);
+    expect(dayTitle('2026-07-08')).toMatch(/\b8\b/);
 
     await fireEvent.press(tab('Month'));
     await waitFor(() => expect(monthTitle()).toBe('July 2026'));
@@ -139,17 +140,25 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
 
     await fireEvent.press(tab('Day'));
     await screen.findByTestId('day-view', H);
-    expect(dayTitle()).toMatch(/July/);
-    expect(dayTitle()).toMatch(/\b8\b/);
-    await waitFor(() => expect(playItems()).toHaveLength(1));
+    expect(dayTitle('2026-07-08')).toMatch(/July/);
+    expect(dayTitle('2026-07-08')).toMatch(/\b8\b/);
+    await waitFor(() => expect(playItems('2026-07-08')).toHaveLength(1));
   });
 
-  it('AC-2: after moving the day in the Day tab, the Month tab shows the month containing it', async () => {
+  // REQ-132 replaced stepping with scrolling: the month at the top of the agenda is the month of the Month tab.
+  it('AC-2: after scrolling the Day tab into another month, the Month tab shows the month containing it', async () => {
     setToday('2026-06-30');
     await openCalendar();
     await openDayTab();
-    await fireEvent.press(nextDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/July/));
+    await fireEvent(screen.getByTestId('agenda-list', H), 'endReached', { distanceFromEnd: 0 });
+    await waitFor(() => expect(agendaDates()).toContain('2026-07-01'));
+    const list = screen.getByTestId('agenda-list', H);
+    const handler = (list.props.onViewableItemsChanged ??
+      list.props.viewabilityConfigCallbackPairs?.[0]?.onViewableItemsChanged) as (info: unknown) => void;
+    const viewable = { item: { date: '2026-07-01' }, key: '2026-07-01', index: 30, isViewable: true };
+    await act(async () => {
+      handler({ viewableItems: [viewable], changed: [viewable] });
+    });
     await fireEvent.press(tab('Month'));
     await waitFor(() => expect(monthTitle()).toBe('July 2026'));
   });
@@ -228,8 +237,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await openCalendar();
     await openDayTab();
     await waitFor(() => expect(playItems()).toHaveLength(1));
-    expect(within(dayView()).queryByText(/Bravo/, H)).toBeNull();
-    expect(within(dayView()).getAllByText(/Alpha/, H).length).toBeGreaterThan(0);
+    expect(dayOf('2026-06-15').queryByText(/Bravo/, H)).toBeNull();
+    expect(dayOf('2026-06-15').getAllByText(/Alpha/, H).length).toBeGreaterThan(0);
   });
 
   it('AC-5: tapping a play expands it inline (no pop-up) with the team players, tags and then the replacements', async () => {
@@ -287,7 +296,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     expect(backend.from.mock.calls.filter(([table]) => table !== 'profile_private')).toHaveLength(0);
   });
 
-  it('AC-5: no "Call for replacement" button is offered in the day view', async () => {
+  // REQ-132 AC-8 replaced "no Call for replacement button": the only one is the small "+" of the play (not a big button).
+  it('AC-5: the only "Call for replacement" button in the day view is the small "+" of a play, not a text button', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha' }));
     backend.state.names = { t1: [{ name: 'Mia Member', is_owner: false, is_external: false }] };
     await openCalendar();
@@ -295,7 +305,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await waitFor(() => expect(playItems()).toHaveLength(1));
     await fireEvent.press(playItem('t1'));
     await within(dayView()).findByText('Mia Member', H);
-    expect(screen.queryByRole('button', { name: /call for replacement/i, ...H })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /call for replacement/i, ...H })).toHaveLength(1);
+    expect(screen.queryByText(/call for replacement/i, H)).toBeNull();
   });
 
   it('AC-6: tapping an expanded play collapses it; tapping another play collapses the first and expands the other', async () => {
@@ -328,7 +339,8 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     expect(within(dayView()).queryByText('Mia Member', H)).toBeNull();
   });
 
-  it('AC-7: "Next day" and "Previous day" show the neighbouring day and load its plays', async () => {
+  // REQ-132 replaced "Next day" / "Previous day" buttons with one scrolling agenda: neighbouring days are in the list.
+  it('AC-7: the neighbouring days are part of the same agenda (no "Next day" / "Previous day" buttons) with their own plays', async () => {
     backend.seed(
       playTeam({ id: 't1', place: 'Alpha', weekday: 1 }),
       playTeam({ id: 't2', place: 'Bravo', weekday: 2 }),
@@ -337,19 +349,16 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await openDayTab();
     await waitFor(() => expect(playItems()).toHaveLength(1));
     expect(playItem('t1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next day', ...H })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Previous day', ...H })).toBeNull();
 
-    await fireEvent.press(nextDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/\b16\b/));
-    await waitFor(() => expect(playItem('t2')).toBeTruthy());
-    expect(within(dayView()).queryByTestId('day-play-t1', H)).toBeNull();
-
-    await fireEvent.press(prevDay());
-    await fireEvent.press(prevDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/\b14\b/));
-    expect(within(dayView()).getByTestId('day-empty', H)).toBeTruthy(); // Sunday
+    await waitFor(() => expect(playItems('2026-06-16')).toHaveLength(1));
+    expect(playItem('t2', '2026-06-16')).toBeTruthy();
+    expect(dayTitle('2026-06-16')).toMatch(/\b16\b/);
+    expect(agendaDates()).toContain('2026-06-14'); // earlier days are reachable by scrolling up
   });
 
-  it('AC-7: next day from the last day of a month shows the first of the next month and loads that month', async () => {
+  it('AC-7: from the last day of a month the next month follows in the same agenda and is loaded', async () => {
     setToday('2026-06-30'); // Tuesday
     backend.seed(
       playTeam({ id: 't1', place: 'Alpha', weekday: 2 }),
@@ -357,20 +366,15 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     );
     await openCalendar();
     await openDayTab();
-    await waitFor(() => expect(playItems()).toHaveLength(1));
-    await fireEvent.press(nextDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/July/));
-    expect(dayTitle()).toMatch(/\b1\b/);
-    await waitFor(() => expect(playItem('t2')).toBeTruthy());
+    await waitFor(() => expect(playItems('2026-06-30')).toHaveLength(1));
+    await fireEvent(screen.getByTestId('agenda-list', H), 'endReached', { distanceFromEnd: 0 });
+    await waitFor(() => expect(agendaDates()).toContain('2026-07-01'));
     expect(backend.playsCalls().at(-1)).toEqual([2026, 7]);
-
-    await fireEvent.press(prevDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/June/));
-    expect(dayTitle()).toMatch(/30/);
-    await waitFor(() => expect(playItem('t1')).toBeTruthy());
+    const dates = agendaDates();
+    expect(dates[dates.indexOf('2026-06-30') + 1]).toBe('2026-07-01');
   });
 
-  it('AC-7: next day from 31 December shows 1 January of the next year; previous day goes back', async () => {
+  it('AC-7: from 31 December the agenda continues with 1 January of the next year', async () => {
     setToday('2026-12-31'); // Thursday
     backend.seed(
       playTeam({ id: 't1', place: 'Alpha', weekday: 4, season_start: '2026-01-01', season_end: '2027-12-31' }),
@@ -378,49 +382,39 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     );
     await openCalendar();
     await openDayTab();
-    await waitFor(() => expect(playItems()).toHaveLength(1));
-    await fireEvent.press(nextDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/2027/));
-    expect(dayTitle()).toMatch(/January/);
-    expect(dayTitle()).toMatch(/\b1\b/);
-    await waitFor(() => expect(playItem('t2')).toBeTruthy());
+    await waitFor(() => expect(playItems('2026-12-31')).toHaveLength(1));
+    await fireEvent(screen.getByTestId('agenda-list', H), 'endReached', { distanceFromEnd: 0 });
+    await waitFor(() => expect(agendaDates()).toContain('2027-01-01'));
     expect(backend.playsCalls().at(-1)).toEqual([2027, 1]);
-
-    await fireEvent.press(prevDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/2026/));
-    expect(dayTitle()).toMatch(/December/);
-    expect(dayTitle()).toMatch(/31/);
-    await waitFor(() => expect(playItem('t1')).toBeTruthy());
+    const dates = agendaDates();
+    expect(dates[dates.indexOf('2026-12-31') + 1]).toBe('2027-01-01');
   });
 
-  it('AC-7: previous day from 1 January shows 31 December of the previous year', async () => {
+  it('AC-7: before 1 January the agenda continues upwards with 31 December of the previous year', async () => {
     setToday('2027-01-01');
     backend.seed(playTeam({ id: 't1', place: 'Alpha', weekday: 4, season_start: '2026-01-01', season_end: '2027-12-31' }));
     await openCalendar();
     await openDayTab();
-    await fireEvent.press(prevDay());
-    await waitFor(() => expect(dayTitle()).toMatch(/2026/));
-    expect(dayTitle()).toMatch(/December/);
-    await waitFor(() => expect(playItem('t1')).toBeTruthy());
+    await waitFor(() => expect(agendaDates()).toContain('2027-01-01'));
+    await fireEvent(screen.getByTestId('agenda-list', H), 'startReached', { distanceFromStart: 0 });
+    await waitFor(() => expect(agendaDates()).toContain('2026-12-31'));
     expect(backend.playsCalls().at(-1)).toEqual([2026, 12]);
+    const dates = agendaDates();
+    expect(dates[dates.indexOf('2027-01-01') - 1]).toBe('2026-12-31');
   });
 
-  it('AC-8: a day without plays shows a friendly message and tabs and day buttons stay usable', async () => {
+  it('AC-8: a day without plays shows a friendly message and the tabs stay usable', async () => {
     backend.seed(playTeam({ id: 't1', place: 'Alpha', weekday: 2 })); // Tuesdays; today Monday is empty
     await openCalendar();
     await openDayTab();
-    const empty = await within(dayView()).findByTestId('day-empty', H);
-    expect(textOf(empty)).toMatch(/no plays/i);
+    expect(await dayOf('2026-06-15').findByText(/no plays/i, H)).toBeTruthy();
     expect(playItems()).toHaveLength(0);
     expect(tab('Month')).toBeTruthy();
     expect(tab('Day')).toBeTruthy();
 
-    await fireEvent.press(nextDay());
-    await waitFor(() => expect(playItem('t1')).toBeTruthy());
-    expect(within(dayView()).queryByTestId('day-empty', H)).toBeNull();
-    await fireEvent.press(prevDay());
-    await fireEvent.press(prevDay());
-    await waitFor(() => expect(within(dayView()).getByTestId('day-empty', H)).toBeTruthy());
+    // the next day (Tuesday) is in the same agenda, with its play and without the empty message
+    await waitFor(() => expect(playItem('t1', '2026-06-16')).toBeTruthy());
+    expect(dayOf('2026-06-16').queryByText(/no plays/i, H)).toBeNull();
 
     await fireEvent.press(tab('Month'));
     await waitFor(() => expect(monthTitle()).toBe('June 2026'));
@@ -436,9 +430,9 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await fireEvent.press(tab('Day'));
     await screen.findByTestId('day-view', H);
     expect(await screen.findByLabelText(/loading/i, H)).toBeTruthy();
-    expect(within(dayView()).queryByTestId('day-empty', H)).toBeNull();
-    expect(prevDay()).toBeTruthy();
-    expect(nextDay()).toBeTruthy();
+    expect(within(dayView()).queryByText(/no plays/i, H)).toBeNull();
+    expect(tab('Month')).toBeTruthy();
+    expect(tab('Day')).toBeTruthy();
     release();
     await waitFor(() => expect(playItems()).toHaveLength(1));
     expect(screen.queryByLabelText(/loading/i, H)).toBeNull();
@@ -452,9 +446,9 @@ describe('REQ-122: Month/Day tabs and an inline-expanding day view in the Play c
     await screen.findByTestId('day-view', H);
     expect(await screen.findByTestId('plays-error', H)).toBeTruthy();
     expect(screen.queryByText(/secret-detail|XX000/, H)).toBeNull();
-    expect(prevDay()).toBeTruthy();
-    expect(nextDay()).toBeTruthy();
-    expect(within(dayView()).queryByTestId('day-empty', H)).toBeNull();
+    expect(tab('Month')).toBeTruthy();
+    expect(tab('Day')).toBeTruthy();
+    expect(within(dayView()).queryByText(/no plays/i, H)).toBeNull();
 
     backend.state.playsFails = false;
     await fireEvent.press(screen.getByRole('button', { name: 'Try again', ...H }));

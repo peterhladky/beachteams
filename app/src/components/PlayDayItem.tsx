@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../constants/theme';
@@ -10,25 +11,30 @@ type Props = {
   play: Play;
   expanded: boolean;
   onToggle: () => void;
+  /** Optional button shown next to the row (not inside it), e.g. the "+" to call for a replacement. */
+  action?: ReactNode;
 };
 
 /** One play of the day: a button that expands inline to show the players and replacements. */
-export function PlayDayItem({ play, expanded, onToggle }: Props) {
+export function PlayDayItem({ play, expanded, onToggle, action }: Props) {
   const playTexts = usePlayTexts();
   return (
     <View style={styles.item}>
-      <Pressable
-        testID={`day-play-${play.teamId}`}
-        accessibilityRole="button"
-        accessibilityLabel={playTexts.entryLabel(play.place, play.court, play.startTime, play.endTime)}
-        accessibilityState={{ expanded }}
-        onPress={onToggle}
-        style={styles.header}
-      >
-        <Text style={styles.place}>{play.place}</Text>
-        <Text style={styles.body}>{`${playTexts.court} ${play.court}`}</Text>
-        <Text style={styles.body}>{`${play.startTime} - ${play.endTime}`}</Text>
-      </Pressable>
+      <View style={styles.headerRow}>
+        <Pressable
+          testID={`day-play-${play.teamId}`}
+          accessibilityRole="button"
+          accessibilityLabel={playTexts.entryLabel(play.place, play.court, play.startTime, play.endTime)}
+          accessibilityState={{ expanded }}
+          onPress={onToggle}
+          style={[styles.header, styles.headerMain]}
+        >
+          <Text style={styles.place}>{play.place}</Text>
+          <Text style={styles.body}>{`${playTexts.court} ${play.court}`}</Text>
+          <Text style={styles.body}>{`${play.startTime} - ${play.endTime}`}</Text>
+        </Pressable>
+        {action ? <View style={styles.action}>{action}</View> : null}
+      </View>
       {expanded ? <PlayDayDetails play={play} /> : null}
     </View>
   );
@@ -114,6 +120,9 @@ const styles = StyleSheet.create({
     borderColor: theme.inactiveTab,
     overflow: 'hidden',
   },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  headerMain: { flex: 1 },
+  action: { padding: 12 },
   header: { minHeight: 48, padding: 12, gap: 2, justifyContent: 'center' },
   place: { fontSize: 18, fontWeight: '600', color: theme.text },
   details: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },

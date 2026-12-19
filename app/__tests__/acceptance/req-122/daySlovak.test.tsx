@@ -51,14 +51,15 @@ describe('REQ-122: Month/Day tabs follow the saved language', () => {
     expect(screen.queryByRole('tab', { name: 'Month', ...H })).toBeNull();
   });
 
-  it('AC-8: with Slovak saved the day view has Slovak "Previous day" and "Next day" buttons', async () => {
+  // REQ-132 removed the "Predošlý deň" / "Nasledujúci deň" buttons (the agenda scrolls instead).
+  it('AC-8: with Slovak saved the day view has no "Previous day" / "Next day" buttons in either language', async () => {
     mockLanguage.getMyLanguage.mockResolvedValue({ ok: true, language: 'sk' });
     backend.seed(playTeam({ id: 't1', place: 'Alpha' }));
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await fireEvent.press(await screen.findByRole('tab', { name: 'Deň', ...H }));
     await waitFor(() => expect(screen.getByTestId('day-view', H)).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Predošlý deň', ...H })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Nasledujúci deň', ...H })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Predošlý deň', ...H })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nasledujúci deň', ...H })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next day', ...H })).toBeNull();
   });
 });
