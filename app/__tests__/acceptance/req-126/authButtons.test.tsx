@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { RegistrationForm } from '../../../src/components/RegistrationForm';
@@ -48,7 +48,7 @@ describe('REQ-126: New-look colours on buttons (Log-in, Register, log-out)', () 
       expect(hasNoOldBlue(button)).toBe(true);
       expect(hasSolidVariantC(button)).toBe(true);
       expect(guaranteedHeight(button)).toBeGreaterThanOrEqual(44);
-      expect(screen.getByText('Log in', H)).toBeTruthy();
+      expect(within(button).getByText('Log in', H)).toBeTruthy();
     });
 
     it('AC-1: every other button on the log-in screen has no old blue background and uses a variant C colour', async () => {
