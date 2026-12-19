@@ -92,7 +92,7 @@ export function EditTeamScreen() {
           </Text>
 
           {state.status === 'loading' ? (
-            <ActivityIndicator accessibilityLabel={teamTexts.editLoading} color={theme.blue} />
+            <ActivityIndicator accessibilityLabel={teamTexts.editLoading} color={theme.primary} />
           ) : null}
 
           {state.status === 'error' ? (
@@ -193,12 +193,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: theme.white },
   content: { padding: 20, gap: 8 },
-  title: { fontSize: 24, fontWeight: '600', color: theme.text, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: '600', color: theme.text, marginBottom: 8, textAlign: 'center' },
   summary: { fontSize: 16, color: theme.text, marginBottom: 8 },
   label: { fontSize: 16, fontWeight: '600', color: theme.text },
   input: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
@@ -209,18 +209,18 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     minHeight: 48,
     justifyContent: 'center',
   },
-  optionSelected: { backgroundColor: theme.blue },
+  optionSelected: { backgroundColor: theme.primary },
   optionText: { fontSize: 16, color: theme.text },
   optionTextSelected: { color: theme.white, fontWeight: '600' },
   error: { fontSize: 14, color: '#B00020' },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',

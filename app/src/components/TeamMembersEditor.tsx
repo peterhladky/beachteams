@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../constants/theme';
@@ -44,7 +45,7 @@ export function TeamMembersEditor({
     <>
       <View style={styles.section}>
         <Text style={styles.heading}>{t.heading}</Text>
-        {roster.status === 'loading' ? <ActivityIndicator accessibilityLabel={t.loading} color={theme.blue} /> : null}
+        {roster.status === 'loading' ? <ActivityIndicator accessibilityLabel={t.loading} color={theme.primary} /> : null}
         {roster.status === 'error' ? (
           <View style={styles.section}>
             <Text testID="roster-error" accessibilityRole="alert" style={styles.error}>
@@ -69,7 +70,7 @@ export function TeamMembersEditor({
                 onPress={() => askToRemove(entry)}
                 style={styles.removeButton}
               >
-                <Text style={styles.removeText}>{t.remove}</Text>
+                <Ionicons name="trash-outline" size={24} color={theme.primary} />
               </Pressable>
             )}
           </View>
@@ -107,9 +108,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  removeText: { fontSize: 16, color: theme.blue, fontWeight: '600' },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',

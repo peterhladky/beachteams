@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '600', color: theme.text },
   button: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     padding: 12,
     minHeight: 48,
