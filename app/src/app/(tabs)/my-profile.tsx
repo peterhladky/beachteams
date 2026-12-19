@@ -30,6 +30,6 @@ export default function MyProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.white },
   content: { alignItems: 'center', paddingVertical: 20 },
-  title: { fontSize: 24, fontWeight: '600', color: theme.text },
+  title: { fontSize: 24, fontWeight: '600', color: theme.text, textAlign: 'center', alignSelf: 'stretch' },
   action: { marginVertical: 24 },
 });
