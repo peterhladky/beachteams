@@ -28,7 +28,7 @@ export function ProfileSettings() {
   if (s.loadState === 'loading') {
     return (
       <View style={styles.center}>
-        <ActivityIndicator testID="profile-loading" accessibilityLabel={auth.loading} color={theme.blue} />
+        <ActivityIndicator testID="profile-loading" accessibilityLabel={auth.loading} color={theme.primary} />
       </View>
     );
   }
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8 },
   input: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.tabBarBorder,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
@@ -165,18 +165,18 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 48,
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  choiceSelected: { backgroundColor: theme.blue },
-  choiceText: { fontSize: 16, color: theme.blue, fontWeight: '600' },
-  choiceTextSelected: { color: theme.white },
+  choiceSelected: { backgroundColor: theme.primary, borderWidth: 2 },
+  choiceText: { fontSize: 16, color: theme.primary, fontWeight: '500' },
+  choiceTextSelected: { color: theme.white, fontWeight: '700' },
   error: { fontSize: 14, color: '#B00020' },
   message: { fontSize: 14, color: theme.text },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
     minWidth: 120,
@@ -184,6 +184,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 8,
   },
-  buttonDisabled: { opacity: 0.6 },
+  buttonDisabled: { backgroundColor: theme.primaryMuted },
   buttonText: { color: theme.white, fontSize: 16, fontWeight: '600' },
 });
