@@ -141,8 +141,10 @@ describe('REQ-124: Show My profile in the new look', () => {
 
     it('AC-4: selected and not selected differ by more than colour, also after the choice changes', async () => {
       await openForm();
-      const selected = lookSignature(radio('English'));
-      const notSelected = lookSignature(radio('Slovenčina'));
+      // The signature holds the label text too; remove only the label so the two choices can be compared.
+      const sig = (name: string) => lookSignature(radio(name)).split(`text:${name}`).join('text:LABEL');
+      const selected = sig('English');
+      const notSelected = sig('Slovenčina');
       expect(selected).not.toBe(notSelected);
 
       await fireEvent.press(radio('Slovenčina'));
@@ -151,8 +153,8 @@ describe('REQ-124: Show My profile in the new look', () => {
       expect(hasSolidVariantC(radio('Slovenčina'))).toBe(true);
       expect(hasNoOldBlue(radio('Slovenčina'))).toBe(true);
       expect(lower(styleOf(radio('Slovenčina')).borderColor)).not.toBe(OLD);
-      expect(lookSignature(radio('Slovenčina'))).toBe(selected);
-      expect(lookSignature(radio('English'))).toBe(notSelected);
+      expect(sig('Slovenčina')).toBe(selected);
+      expect(sig('English')).toBe(notSelected);
     });
   });
 
@@ -178,7 +180,8 @@ describe('REQ-124: Show My profile in the new look', () => {
       const enabledFill = fillOf(button('Save'));
 
       await fireEvent.press(button('Save'));
-      const running = screen.getByRole('button', { name: 'Saving...', ...H });
+      // The accessible name stays "Save" while saving (REQ-106 AC-9 finds the button by it).
+      const running = button('Save');
       expect(isDisabled(running)).toBe(true);
       expect(isHexNotOldBlue(fillOf(running))).toBe(true);
       expect(fillOf(running)).not.toBe(enabledFill);
