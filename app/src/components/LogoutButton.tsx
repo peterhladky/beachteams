@@ -34,7 +34,7 @@ export function LogoutButton() {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
     paddingHorizontal: 24,

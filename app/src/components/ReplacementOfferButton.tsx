@@ -47,7 +47,7 @@ export function ReplacementOfferModal({ play, onSaved, onCancel }: ModalProps) {
 const styles = StyleSheet.create({
   body: { fontSize: 16, color: theme.text },
   plus: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minWidth: 48,
     minHeight: 48,

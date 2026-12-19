@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
   value: { fontSize: 16, color: theme.text },
   placeholder: { color: '#4B5563' },
   done: { alignSelf: 'flex-end', padding: 12, minHeight: 48, justifyContent: 'center' },
-  doneText: { fontSize: 16, fontWeight: '600', color: theme.blue },
+  doneText: { fontSize: 16, fontWeight: '600', color: theme.primary },
   error: { fontSize: 14, color: '#B00020' },
 });

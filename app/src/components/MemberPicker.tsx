@@ -118,5 +118,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  removeText: { fontSize: 16, color: theme.blue, fontWeight: '600' },
+  removeText: { fontSize: 16, color: theme.primary, fontWeight: '600' },
 });
