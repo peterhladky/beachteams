@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -58,6 +59,7 @@ export function MemberPicker({ members, onAdd, onRemove, teamId }: Props) {
               style={styles.suggestion}
             >
               <Text style={styles.suggestionText}>{member.username}</Text>
+              <Ionicons name="add-circle-outline" size={26} color={theme.primary} />
             </Pressable>
           ))
         : null}
@@ -74,7 +76,7 @@ export function MemberPicker({ members, onAdd, onRemove, teamId }: Props) {
                 onPress={() => onRemove(member.id)}
                 style={styles.removeButton}
               >
-                <Text style={styles.removeText}>{t.remove}</Text>
+                <Ionicons name="trash-outline" size={24} color={theme.primary} />
               </Pressable>
             </View>
           ))}
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '600', color: theme.text },
   input: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
@@ -100,14 +102,17 @@ const styles = StyleSheet.create({
   error: { fontSize: 14, color: '#B00020' },
   suggestion: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
     minHeight: 48,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  suggestionText: { fontSize: 16, color: theme.text },
+  suggestionText: { flexShrink: 1, fontSize: 16, color: theme.text },
   chosenList: { gap: 8 },
   chosenRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chosenName: { flexShrink: 1, fontSize: 16, color: theme.text },
@@ -118,5 +123,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  removeText: { fontSize: 16, color: theme.primary, fontWeight: '600' },
 });

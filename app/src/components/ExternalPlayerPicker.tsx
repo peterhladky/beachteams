@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -92,7 +93,7 @@ export function ExternalPlayerPicker({ players, members, onAdd, onRemove }: Prop
       ) : null}
 
       <Pressable accessibilityRole="button" accessibilityLabel={t.add} onPress={add} style={styles.button}>
-        <Text style={styles.buttonText}>{t.add}</Text>
+        <Ionicons name="add" size={28} color={theme.primary} />
       </Pressable>
 
       {players.map((player, index) => (
@@ -104,7 +105,7 @@ export function ExternalPlayerPicker({ players, members, onAdd, onRemove }: Prop
             onPress={() => onRemove(index)}
             style={styles.removeButton}
           >
-            <Text style={styles.removeText}>{t.remove}</Text>
+            <Ionicons name="trash-outline" size={24} color={theme.primary} />
           </Pressable>
         </View>
       ))}
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 14, color: theme.text },
   input: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
@@ -143,10 +144,10 @@ const styles = StyleSheet.create({
     borderColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
+    minWidth: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { color: theme.primary, fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rowName: { flexShrink: 1, fontSize: 16, color: theme.text },
   removeButton: {
@@ -156,5 +157,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  removeText: { fontSize: 16, color: theme.primary, fontWeight: '600' },
 });

@@ -252,11 +252,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: theme.white },
   content: { padding: 20, gap: 8 },
-  title: { fontSize: 24, fontWeight: '600', color: theme.text, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: '600', color: theme.text, marginBottom: 8, textAlign: 'center' },
   label: { fontSize: 16, fontWeight: '600', color: theme.text },
   input: {
     borderWidth: 1,
-    borderColor: theme.blue,
+    borderColor: theme.primary,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
