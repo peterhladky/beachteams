@@ -1,0 +1,62 @@
+{
+  "Typography": {
+    "typography": {
+      "title": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.2xl}",
+          "fontWeight": "{font.weight.semibold}"
+        }
+      },
+      "month-title": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.xl}",
+          "fontWeight": "{font.weight.semibold}"
+        }
+      },
+      "card-title": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.lg}",
+          "fontWeight": "{font.weight.semibold}"
+        }
+      },
+      "body": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.md}",
+          "fontWeight": "{font.weight.regular}"
+        }
+      },
+      "label": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.md}",
+          "fontWeight": "{font.weight.semibold}"
+        }
+      },
+      "small": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.sm}",
+          "fontWeight": "{font.weight.regular}"
+        }
+      },
+      "caption": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": "{font.size.xs}",
+          "fontWeight": "{font.weight.semibold}"
+        }
+      }
+    }
+  }
+}
