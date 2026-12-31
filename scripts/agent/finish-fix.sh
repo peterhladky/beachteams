@@ -16,8 +16,9 @@ if [ "$status" = "blocked" ]; then
 fi
 [ "$status" = "done" ] || die "unknown status '$status'"
 
-before=$(git rev-parse HEAD)
-bash scripts/agent/commit-push.sh "$branch" "fix: requested changes on PR #$PR"
+# BEFORE is the branch tip from before the agents ran (the Developer's work may already be committed).
+before="${BEFORE:-$(git rev-parse HEAD)}"
+bash scripts/agent/commit-push.sh "$branch" "fix: requested changes on PR #$PR" --push-head
 after=$(git rev-parse HEAD)
 if [ "$before" = "$after" ]; then
   comment_text "$PR" "The Developer finished without changing any file."
@@ -30,11 +31,20 @@ gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$cur"
 awk '/^## Human gates/{f=1; print; next} /^## /{f=0} f{sub(/^- \[[xX]\]/, "- [ ]")} {print}' "$cur" > "$new"
 gh api -X PATCH "repos/$REPO/pulls/$PR" -F "body=@$new" >/dev/null
 
+# The request becomes part of the requirement, so reviewers and later runs follow it.
+if [ "$CHECK" = success ] && [ -n "${ISSUE:-}" ]; then bash "$(dirname "$0")/owner-change.sh" record "$ISSUE"; fi
+
 msg=$(mktemp)
 {
   echo "### Fix applied"
   echo "- Checks run by the workflow (lint, types, tests): **$([ "$CHECK" = success ] && echo PASSED || echo FAILED)**"
   echo "- The Human gates checklist was reset: please re-check before merging."
+  if [ -s agent-out/test-notes.md ]; then
+    echo
+    echo "**Older acceptance tests were updated to your request** (please look at them at G3):"
+    echo
+    sed -E 's/^## [Hh]uman gates/## (agent text) Human gates/' agent-out/test-notes.md
+  fi
   echo
   [ ! -s agent-out/pr-body.md ] || sed -E 's/^## [Hh]uman gates/## (agent text) Human gates/' agent-out/pr-body.md
 } > "$msg"
