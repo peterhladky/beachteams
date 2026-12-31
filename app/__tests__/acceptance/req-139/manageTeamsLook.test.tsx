@@ -174,7 +174,7 @@ describe('REQ-139: Show Manage Teams in the new look', () => {
       saveLanguage('sk');
       backend.seed(activeTeam());
       await openManage();
-      const sw = within(await rowOf('a1')).getByRole('switch', { name: 'Aktívny: S/26, Slávia', ...H });
+      const sw = within(await rowOf('a1')).getByRole('switch', { name: 'Aktívny: L/26, Slávia', ...H });
       expect(switchIsNavy(sw)).toBe(true);
     });
 
