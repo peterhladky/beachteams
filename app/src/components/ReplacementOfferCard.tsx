@@ -31,11 +31,11 @@ export function ReplacementOfferCard({
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
       <View style={styles.row}>
-        <Text style={styles.line}>{formatPlayDate(offer.playDate, language)}</Text>
+        <Text style={styles.lineBold}>{formatPlayDate(offer.playDate, language)}</Text>
         <Splitter />
-        <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
+        <Text style={styles.lineBold}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
         <Splitter />
-        <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
+        <Text style={styles.lineBold}>{formatPlaceCourt(offer.place, offer.court)}</Text>
       </View>
       <View style={styles.row}>
         <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
@@ -95,8 +95,9 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   splitter: { marginHorizontal: 8, fontSize: 12, textAlign: 'center' },
-  team: { fontSize: 16, fontWeight: '600', color: theme.text, textAlign: 'center' },
-  line: { fontSize: 16, color: theme.text, textAlign: 'center' },
+  team: { fontSize: 16, fontWeight: 'normal', color: theme.text, textAlign: 'center' },
+  line: { fontSize: 16, fontWeight: 'normal', color: theme.text, textAlign: 'center' },
+  lineBold: { fontSize: 16, fontWeight: 'bold', color: theme.text, textAlign: 'center' },
   places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8, textAlign: 'center' },
   holding: { fontSize: 16, fontWeight: '600', color: theme.text, textAlign: 'center' },
   button: {
