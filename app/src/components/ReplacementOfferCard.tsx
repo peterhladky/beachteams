@@ -5,6 +5,15 @@ import { useLanguage, useOfferTexts } from '../hooks/useLanguage';
 import { formatCharge, formatPlaceCourt, formatPlayDate, formatSeason, formatTimeRange } from '../lib/teamFormat';
 import type { MyOffer } from '../services/replacementOffers';
 
+// Small volleyball ball between the parts of a row (decorative, hidden from screen readers).
+function Splitter() {
+  return (
+    <Text style={styles.splitter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      🏐
+    </Text>
+  );
+}
+
 /** One offer meant for the member. Read-only; names only, never contact data. */
 export function ReplacementOfferCard({
   offer,
@@ -21,13 +30,20 @@ export function ReplacementOfferCard({
   const { language } = useLanguage();
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
-      <Text style={styles.team}>
-        {offerTexts.team} {formatSeason(offer.season, offer.year)}
-      </Text>
-      <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
-      <Text style={styles.line}>{formatPlayDate(offer.playDate, language)}</Text>
-      <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
-      <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
+      <View style={styles.row}>
+        <Text style={styles.team}>
+          {offerTexts.team} {formatSeason(offer.season, offer.year)}
+        </Text>
+        <Splitter />
+        <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
+      </View>
+      <View style={styles.row}>
+        <Text style={styles.line}>{formatPlayDate(offer.playDate, language)}</Text>
+        <Splitter />
+        <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
+        <Splitter />
+        <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
+      </View>
       <View style={styles.players}>
         {offer.players.map((player, index) => (
           <View key={`${index}-${player.name}`} testID={`offer-player-${offer.id}-${index}`} style={styles.player}>
@@ -77,7 +93,9 @@ const styles = StyleSheet.create({
     gap: 4,
     alignItems: 'center',
   },
-  team: { fontSize: 18, fontWeight: '600', color: theme.text, textAlign: 'center' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  splitter: { marginHorizontal: 8, fontSize: 12, textAlign: 'center' },
+  team: { fontSize: 16, fontWeight: '600', color: theme.text, textAlign: 'center' },
   line: { fontSize: 16, color: theme.text, textAlign: 'center' },
   places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8, textAlign: 'center' },
   holding: { fontSize: 16, fontWeight: '600', color: theme.text, textAlign: 'center' },
