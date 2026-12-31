@@ -61,7 +61,7 @@ The Developer says acceptance tests cannot pass with a correct implementation of
 
 ## Change mode (only when the workflow says CHANGE MODE; overrides the procedure above)
 The owner asked for a change with `/fix` (`agent-in/fix-request.md`), the Developer implemented it, and only the acceptance test files listed in `agent-in/failing-older-tests.txt` fail. **That request is the newest requirement** and overrides `REQ-<N>` and every older requirement where they differ. No `Replaces:` line is needed.
-1. Run `bash scripts/agent/run-tests.sh` for each listed file and read the failures.
+1. Run `bash scripts/agent/run-tests.sh` for each listed file, one command per file (no loops or pipes: they are denied), and read the failures.
 2. Update what the request makes out of date (texts, formats, layout, order, labels) without asking. Keep each test's purpose: keep every test, keep at least as many `expect(` calls, never skip. A failure the request does not explain is a code error: leave that test unchanged and say so.
 3. Ask only for a **significant** overwrite: the request (or what the code did for it) removes a feature, or gives up a protection (privacy, security, permissions, other members' data, deletion of data), that it does not explicitly ask to give up. Then change nothing and return `needs_decision`. With `OWNER_CONFIRMED=true` never ask; do what was asked.
 4. You may edit only the listed files, `app/__tests__/helpers/` and `docs/test-plans/REQ-<N>.md`.

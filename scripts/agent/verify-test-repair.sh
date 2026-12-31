@@ -108,7 +108,8 @@ out=$(both before-impl after-impl '([$a[].key]) as $now | $b[] | select(.suite |
 bs=$(jq '[.[] | select(.status != "passed" and .status != "failed")] | length' "$dir/before-impl.rows")
 as=$(jq '[.[] | select(.status != "passed" and .status != "failed")] | length' "$dir/after-impl.rows")
 [ "$as" -le "$bs" ] || reject "tests are now skipped or pending"
-out=$(both before-noimpl after-noimpl '([$b[] | select(.status == "passed") | .key]) as $was | $a[] | select(.status == "passed") | select(.key as $k | $was | index($k) | not) | .key')
+# only tests that existed before: a NEW test (e.g. "this name stays unchanged") may pass without the feature
+out=$(both before-noimpl after-noimpl '([$b[] | select(.status != "passed") | .key]) as $red | $a[] | select(.status == "passed") | select(.key as $k | $red | index($k)) | .key')
 [ -z "$out" ] || { reject "tests now pass although the feature is missing:"; list <<<"$out" >> "$reasons"; }
 
 count_head() { { git grep -h -o -E "$1" HEAD -- "${scope[@]}" || true; } | wc -l; }
