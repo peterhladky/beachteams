@@ -70,17 +70,17 @@ export function MyReplacementsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.white },
   content: { padding: 20, gap: 12 },
-  title: { fontSize: 24, fontWeight: '600', color: theme.text },
-  body: { fontSize: 16, color: theme.text },
+  title: { fontSize: 24, fontWeight: '600', color: theme.text, textAlign: 'center' },
+  body: { fontSize: 16, color: theme.text, textAlign: 'center' },
   block: { gap: 8 },
-  error: { fontSize: 16, color: '#B00020' },
+  error: { fontSize: 16, color: '#B00020', textAlign: 'center' },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
-  buttonText: { color: theme.white, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: theme.white, fontSize: 16, fontWeight: '600', textAlign: 'center' },
 });

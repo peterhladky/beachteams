@@ -5,6 +5,15 @@ import { useLanguage, useOfferTexts } from '../hooks/useLanguage';
 import { formatCharge, formatPlaceCourt, formatPlayDate, formatSeason, formatTimeRange } from '../lib/teamFormat';
 import type { MyOffer } from '../services/replacementOffers';
 
+// Small volleyball ball between the parts of a row (decorative, hidden from screen readers).
+function Splitter() {
+  return (
+    <Text style={styles.splitter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      🏐
+    </Text>
+  );
+}
+
 /** One offer meant for the member. Read-only; names only, never contact data. */
 export function ReplacementOfferCard({
   offer,
@@ -21,13 +30,20 @@ export function ReplacementOfferCard({
   const { language } = useLanguage();
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
-      <Text style={styles.team}>
-        {offerTexts.team} {formatSeason(offer.season, offer.year)}
-      </Text>
-      <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
-      <Text style={styles.line}>{formatPlayDate(offer.playDate, language)}</Text>
-      <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
-      <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
+      <View style={styles.row}>
+        <Text style={styles.lineBold}>{formatPlayDate(offer.playDate, language)}</Text>
+        <Splitter />
+        <Text style={styles.lineBold}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
+        <Splitter />
+        <Text style={styles.lineBold}>{formatPlaceCourt(offer.place, offer.court)}</Text>
+      </View>
+      <View style={styles.row}>
+        <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
+        <Splitter />
+        <Text style={styles.team}>
+          {offerTexts.team} {formatSeason(offer.season, offer.year)}
+        </Text>
+      </View>
       <View style={styles.players}>
         {offer.players.map((player, index) => (
           <View key={`${index}-${player.name}`} testID={`offer-player-${offer.id}-${index}`} style={styles.player}>
@@ -69,13 +85,24 @@ export function ReplacementOfferCard({
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: '#C9CED6', borderRadius: 8, padding: 12, gap: 4 },
-  team: { fontSize: 18, fontWeight: '600', color: theme.text },
-  line: { fontSize: 16, color: theme.text },
-  places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8 },
-  holding: { fontSize: 16, fontWeight: '600', color: theme.text },
+  card: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.divider,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 4,
+    alignItems: 'center',
+  },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  splitter: { marginHorizontal: 8, fontSize: 12, textAlign: 'center' },
+  team: { fontSize: 16, fontWeight: 'normal', color: theme.text, textAlign: 'center' },
+  line: { fontSize: 16, fontWeight: 'normal', color: theme.text, textAlign: 'center' },
+  lineBold: { fontSize: 16, fontWeight: 'bold', color: theme.text, textAlign: 'center' },
+  places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8, textAlign: 'center' },
+  holding: { fontSize: 16, fontWeight: '600', color: theme.text, textAlign: 'center' },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
+    alignSelf: 'stretch',
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',
@@ -85,10 +112,10 @@ const styles = StyleSheet.create({
   },
   buttonBusy: { opacity: 0.5 },
   buttonText: { color: theme.white, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  players: { marginTop: 8, gap: 6 },
-  player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  name: { fontSize: 16, color: theme.text, flexShrink: 1 },
-  tag: { fontSize: 14, color: theme.text },
+  players: { marginTop: 8, gap: 6, alignItems: 'center' },
+  player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  name: { fontSize: 16, color: theme.text, flexShrink: 1, textAlign: 'center' },
+  tag: { fontSize: 14, color: theme.text, textAlign: 'center' },
   mark: {
     fontSize: 14,
     fontWeight: '600',
@@ -97,5 +124,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
+    textAlign: 'center',
   },
 });
