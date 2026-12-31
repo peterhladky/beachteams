@@ -14,7 +14,7 @@ import { listTeamPlayers, type ListedTeam } from '../services/teams';
 import { TeamPlayers, type PlayersState } from './TeamPlayers';
 
 // Small volleyball ball between the parts of a row (decorative, hidden from screen readers).
-function Splitter() {
+export function Splitter() {
   return (
     <Text style={styles.splitter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       🏐

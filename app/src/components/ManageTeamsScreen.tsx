@@ -5,7 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../constants/theme';
 import { useLanguage, useTeamTexts } from '../hooks/useLanguage';
 import { useManageTeams } from '../hooks/useManageTeams';
-import { formatPlaceCourt, formatSeason, formatTimeRange, formatWeekday } from '../lib/teamFormat';
+import {
+  formatPlaceCourt,
+  formatSeason,
+  formatSeasonLong,
+  formatTimeRange,
+  formatWeekdayLong,
+} from '../lib/teamFormat';
+import { Splitter } from './TeamListItem';
 
 export function ManageTeamsScreen() {
   const router = useRouter();
@@ -64,11 +71,22 @@ export function ManageTeamsScreen() {
                     onPress={() => router.push({ pathname: '/edit-team', params: { id: team.id } })}
                     style={styles.details}
                   >
-                    <Text style={styles.text}>{season}</Text>
-                    <Text style={styles.text}>{place}</Text>
-                    <Text style={styles.text}>{formatWeekday(team.weekday, language)}</Text>
-                    <Text style={styles.text}>{formatTimeRange(team.startTime, team.endTime)}</Text>
-                    {team.active ? null : <Text style={styles.inactive}>{teamTexts.inactive}</Text>}
+                    <View style={styles.line}>
+                      <Text style={styles.text}>{formatSeasonLong(team.season, team.year, language)}</Text>
+                      <Splitter />
+                      <Text style={styles.text}>{place}</Text>
+                    </View>
+                    <View style={styles.line}>
+                      <Text style={styles.text}>{formatWeekdayLong(team.weekday, language)}</Text>
+                      <Splitter />
+                      <Text style={styles.text}>{formatTimeRange(team.startTime, team.endTime)}</Text>
+                      {team.active ? null : (
+                        <>
+                          <Splitter />
+                          <Text style={styles.inactive}>{teamTexts.inactive}</Text>
+                        </>
+                      )}
+                    </View>
                   </Pressable>
                   <Switch
                     accessibilityRole="switch"
@@ -111,6 +129,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
     minHeight: 44,
+  },
+  line: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   text: { fontSize: 16, color: theme.rowText, textAlign: 'center' },
   inactive: { fontSize: 16, fontWeight: 'bold', color: theme.error, textAlign: 'center' },
