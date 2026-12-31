@@ -31,18 +31,18 @@ export function ReplacementOfferCard({
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
       <View style={styles.row}>
-        <Text style={styles.team}>
-          {offerTexts.team} {formatSeason(offer.season, offer.year)}
-        </Text>
-        <Splitter />
-        <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
-      </View>
-      <View style={styles.row}>
         <Text style={styles.line}>{formatPlayDate(offer.playDate, language)}</Text>
         <Splitter />
         <Text style={styles.line}>{formatTimeRange(offer.startTime, offer.endTime)}</Text>
         <Splitter />
+        <Text style={styles.line}>{formatPlaceCourt(offer.place, offer.court)}</Text>
+      </View>
+      <View style={styles.row}>
         <Text style={styles.line}>{offer.charge === null ? offerTexts.noCharge : formatCharge(offer.charge)}</Text>
+        <Splitter />
+        <Text style={styles.team}>
+          {offerTexts.team} {formatSeason(offer.season, offer.year)}
+        </Text>
       </View>
       <View style={styles.players}>
         {offer.players.map((player, index) => (
