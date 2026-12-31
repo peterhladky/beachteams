@@ -69,13 +69,21 @@ export function ReplacementOfferCard({
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: '#C9CED6', borderRadius: 8, padding: 12, gap: 4 },
-  team: { fontSize: 18, fontWeight: '600', color: theme.text },
-  line: { fontSize: 16, color: theme.text },
-  places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8 },
-  holding: { fontSize: 16, fontWeight: '600', color: theme.text },
+  card: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.divider,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 4,
+    alignItems: 'center',
+  },
+  team: { fontSize: 18, fontWeight: '600', color: theme.text, textAlign: 'center' },
+  line: { fontSize: 16, color: theme.text, textAlign: 'center' },
+  places: { fontSize: 16, fontWeight: '600', color: theme.text, marginTop: 8, textAlign: 'center' },
+  holding: { fontSize: 16, fontWeight: '600', color: theme.text, textAlign: 'center' },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
+    alignSelf: 'stretch',
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',
@@ -85,10 +93,10 @@ const styles = StyleSheet.create({
   },
   buttonBusy: { opacity: 0.5 },
   buttonText: { color: theme.white, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  players: { marginTop: 8, gap: 6 },
-  player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  name: { fontSize: 16, color: theme.text, flexShrink: 1 },
-  tag: { fontSize: 14, color: theme.text },
+  players: { marginTop: 8, gap: 6, alignItems: 'center' },
+  player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  name: { fontSize: 16, color: theme.text, flexShrink: 1, textAlign: 'center' },
+  tag: { fontSize: 14, color: theme.text, textAlign: 'center' },
   mark: {
     fontSize: 14,
     fontWeight: '600',
@@ -97,5 +105,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
+    textAlign: 'center',
   },
 });
