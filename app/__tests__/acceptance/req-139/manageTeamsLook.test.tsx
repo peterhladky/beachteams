@@ -87,6 +87,68 @@ describe('REQ-139: Show Manage Teams in the new look', () => {
     });
   });
 
+  describe('AC-9 and AC-10: two lines with long season and weekday names', () => {
+    it('AC-9: a row has two lines: season and place/court, then weekday, times and "Inactive" for an inactive team', async () => {
+      backend.seed(activeTeam(), inactiveTeam());
+      await openManage();
+      const a = within(await rowOf('a1'));
+      const line1 = a.getByText('Summer 2026', H).parent;
+      const line2 = a.getByText('Monday', H).parent;
+      expect(line1).toBe(a.getByText('Slávia/3', H).parent);
+      expect(line2).toBe(a.getByText('18:00 - 19:30', H).parent);
+      expect(line1).not.toBe(line2);
+      expect(a.queryByText('Inactive', H)).toBeNull();
+      const i = within(await rowOf('i1'));
+      expect(i.getByText('Winter 2025', H).parent).toBe(i.getByText('Draždiak/1', H).parent);
+      const second = i.getByText('Wednesday', H).parent;
+      expect(second).toBe(i.getByText('20:00 - 21:30', H).parent);
+      expect(second).toBe(i.getByText('Inactive', H).parent);
+      expect(i.getByText('Winter 2025', H).parent).not.toBe(second);
+    });
+
+    it('AC-9: the ball symbol separates the values, two in line 1 and line 2 of an active team', async () => {
+      backend.seed(activeTeam());
+      await openManage();
+      const a = within(await rowOf('a1'));
+      expect(a.getAllByText('🏐', H)).toHaveLength(2);
+    });
+
+    it('AC-10: the row shows the long season with the full year and the long weekday, not the short ones', async () => {
+      backend.seed(activeTeam(), inactiveTeam());
+      await openManage();
+      const a = within(await rowOf('a1'));
+      expect(a.getByText('Summer 2026', H)).toBeTruthy();
+      expect(a.getByText('Monday', H)).toBeTruthy();
+      expect(a.queryByText('S/26', H)).toBeNull();
+      expect(a.queryByText('Mon', H)).toBeNull();
+      const i = within(await rowOf('i1'));
+      expect(i.getByText('Winter 2025', H)).toBeTruthy();
+      expect(i.getByText('Wednesday', H)).toBeTruthy();
+    });
+
+    it('AC-10: the accessible names of the row button and the switch keep the short season', async () => {
+      backend.seed(activeTeam());
+      await openManage();
+      expect(await screen.findByRole('button', { name: 'Edit team: S/26, Slávia', ...H })).toBeTruthy();
+      expect(screen.getByRole('switch', { name: 'Active: S/26, Slávia', ...H })).toBeTruthy();
+    });
+
+    it('AC-9 and AC-10: in Slovak the row shows "Leto 2026", "pondelok" and "Neaktívny" on two lines', async () => {
+      saveLanguage('sk');
+      backend.seed(activeTeam(), inactiveTeam());
+      await openManage();
+      const a = within(await rowOf('a1'));
+      expect(a.getByText('Leto 2026', H).parent).toBe(a.getByText('Slávia/3', H).parent);
+      expect(a.getByText('pondelok', H).parent).toBe(a.getByText('18:00 - 19:30', H).parent);
+      expect(a.getByText('Leto 2026', H).parent).not.toBe(a.getByText('pondelok', H).parent);
+      const i = within(await rowOf('i1'));
+      expect(i.getByText('Zima 2025', H)).toBeTruthy();
+      expect(i.getByText('streda', H).parent).toBe(i.getByText('Neaktívny', H).parent);
+      expect(a.queryByText('L/26', H)).toBeNull();
+      expect(a.queryByText('Po', H)).toBeNull();
+    });
+  });
+
   describe('AC-2: centred row texts', () => {
     it('AC-2: every text in an active and an inactive row is centred', async () => {
       backend.seed(activeTeam(), inactiveTeam());
@@ -97,7 +159,7 @@ describe('REQ-139: Show Manage Teams in the new look', () => {
         for (const node of texts) expect(styleOf(node).textAlign).toBe('center');
       }
       const row = within(await rowOf('a1'));
-      for (const text of ['S/26', 'Slávia/3', 'Mon', '18:00 - 19:30']) {
+      for (const text of ['Summer 2026', 'Slávia/3', 'Monday', '18:00 - 19:30']) {
         expect(styleOf(row.getByText(text, H)).textAlign).toBe('center');
       }
       expect(styleOf(within(await rowOf('i1')).getByText('Inactive', H)).textAlign).toBe('center');

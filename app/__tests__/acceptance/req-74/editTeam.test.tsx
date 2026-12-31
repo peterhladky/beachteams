@@ -418,7 +418,7 @@ describe('REQ-74: Edit team data and members on one Edit team screen with one Sa
 
       // Back on Manage Teams with the new values.
       await waitFor(() => expect(screen).toHavePathname('/manage-teams'));
-      expect(await screen.findByText('Tue', { hidden: true })).toBeTruthy();
+      expect(await screen.findByText('Tuesday', { hidden: true })).toBeTruthy();
       expect(screen.getByText('19:00 - 20:30', { hidden: true })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Save', hidden: true })).toBeNull();
 
