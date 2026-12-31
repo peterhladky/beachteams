@@ -21,7 +21,7 @@ export function ManageTeamsScreen() {
         </Text>
 
         {state.status === 'loading' ? (
-          <ActivityIndicator accessibilityLabel={teamTexts.loading} color={theme.blue} />
+          <ActivityIndicator accessibilityLabel={teamTexts.loading} color={theme.primary} />
         ) : null}
 
         {state.status === 'error' ? (
@@ -74,6 +74,7 @@ export function ManageTeamsScreen() {
                     accessibilityRole="switch"
                     accessibilityLabel={`${teamTexts.activeLabel}: ${season}, ${team.place}`}
                     value={team.active}
+                    trackColor={{ false: theme.divider, true: theme.primary }}
                     disabled={saving.includes(team.id)}
                     onValueChange={(value) => setActive(team.id, value)}
                   />
@@ -89,8 +90,8 @@ export function ManageTeamsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.white },
   content: { padding: 20, gap: 12 },
-  title: { fontSize: 24, fontWeight: '600', color: theme.text },
-  body: { fontSize: 16, color: theme.text },
+  title: { fontSize: 24, fontWeight: '600', color: theme.rowText, textAlign: 'center' },
+  body: { fontSize: 16, color: theme.rowText, textAlign: 'center' },
   block: { gap: 8 },
   error: { fontSize: 16, color: '#B00020' },
   row: {
@@ -101,21 +102,20 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 2,
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    borderBottomColor: theme.divider,
     backgroundColor: theme.white,
   },
   details: {
     flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+    gap: 2,
     minHeight: 44,
   },
-  text: { fontSize: 16, color: theme.text },
-  inactive: { fontSize: 16, fontWeight: 'bold', color: '#B00020' },
+  text: { fontSize: 16, color: theme.rowText, textAlign: 'center' },
+  inactive: { fontSize: 16, fontWeight: 'bold', color: theme.error, textAlign: 'center' },
   button: {
-    backgroundColor: theme.blue,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',
