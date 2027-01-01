@@ -11,6 +11,8 @@
 #   - WITHOUT the Developer's code, no test passes that did not pass before (a repair must not
 #     turn a test into one that passes although the feature is missing)
 #   - typecheck and lint are not worse than before
+#   - every test file finishes (one that never ends is recorded as failed, see jest-limited.sh) and no
+#     fewer tests are declared
 #   - each changed older test file has no fewer expect() calls and is named, with the criterion and the
 #     reason, in agent-out/result.json "older_tests"
 # Env (tests only): JEST_CMD <out.json> <pattern>, CHECK_CMD <typecheck|lint>. BASE_BRANCH default main.
@@ -22,13 +24,13 @@ BASE_BRANCH="${BASE_BRANCH:-main}"
 own="app/__tests__/acceptance/req-$N"
 scope=("$own" app/__tests__/helpers)
 impl=(app/src app/app.json)
+. "$(dirname "${BASH_SOURCE[0]}")/jest-limited.sh"
 
 run_jest() { # run_jest <out.json> [path pattern]
   local out="$1"; shift
-  rm -f "$out"
-  if [ -n "${JEST_CMD:-}" ]; then "$JEST_CMD" "$out" "$@" || true
-  else npm --prefix app run test -- --ci "$@" --json --outputFile="$out" >"$out.log" 2>&1 || true; fi
-  jq -e '.testResults' "$out" >/dev/null 2>&1 || { echo "::error::jest produced no result ($out)" >&2; tail -n 30 "$out.log" >&2 || true; exit 2; }
+  if [ -z "${JEST_CMD:-}" ]; then jest_all "$out" "$@" || exit 2; return 0; fi
+  rm -f "$out"; "$JEST_CMD" "$out" "$@" || true
+  jq -e '.testResults' "$out" >/dev/null 2>&1 || { echo "::error::jest produced no result ($out)" >&2; exit 2; }
 }
 run_check() { # run_check <typecheck|lint>: prints pass or fail
   if [ -n "${CHECK_CMD:-}" ]; then "$CHECK_CMD" "$1" >/dev/null 2>&1 && echo pass || echo fail
@@ -61,7 +63,9 @@ if [ "$mode" = baseline ]; then
   jq -r '.testResults[] | select(.status == "failed" or ([.assertionResults[]? | select(.status == "failed")] | length) > 0)
     | .name | sub("^.*/app/__tests__/"; "app/__tests__/")' "$dir/before-impl.json" \
     | { grep -E '^app/__tests__/acceptance/req-[0-9]+/' || true; } | { grep -v "^$own/" || true; } | sort -u > "$dir/older-files"
+  cat "$dir/before-impl.json.hung" > "$dir/hung-files" 2>/dev/null || : > "$dir/hung-files"
   echo "Baseline recorded in $dir"
+  if [ -s "$dir/hung-files" ]; then echo "Test files that never finish:"; cat "$dir/hung-files"; fi
   if [ -s "$dir/older-files" ]; then echo "Older test files failing with the Developer's code:"; cat "$dir/older-files"; fi
   exit 0
 fi
@@ -90,6 +94,7 @@ reject() { echo "- $1" >> "$reasons"; }
 list() { head -n 5 | sed 's/^/  - /'; }
 both() { jq -n -r --slurpfile b "$dir/$1.rows" --slurpfile a "$dir/$2.rows" "\$b[0] as \$b | \$a[0] as \$a | $3"; }
 
+if [ -s "$dir/after-impl.json.hung" ]; then reject "a test file still never finishes:"; list < "$dir/after-impl.json.hung" >> "$reasons"; fi
 changed=$(git status --porcelain --untracked-files=all -- "${scope[@]}")
 [ -n "$changed" ] || reject "no test or helper file was changed"
 
@@ -111,10 +116,17 @@ as=$(jq '[.[] | select(.status != "passed" and .status != "failed")] | length' "
 # only tests that existed before: a NEW test (e.g. "this name stays unchanged") may pass without the feature
 out=$(both before-noimpl after-noimpl '([$b[] | select(.status != "passed") | .key]) as $red | $a[] | select(.status == "passed") | select(.key as $k | $red | index($k)) | .key')
 [ -z "$out" ] || { reject "tests now pass although the feature is missing:"; list <<<"$out" >> "$reasons"; }
+# The names of tests in a file that could not run before are unknown: there, at least one test must need the feature.
+out=$(both before-noimpl after-noimpl '([$b[] | select(.suite) | .file]) as $broken
+  | $a | group_by(.file)[] | select(.[0].file as $f | $broken | index($f)) | select(all(.[]; .status == "passed")) | .[0].file')
+[ -z "$out" ] || { reject "every test of these files passes although the feature is missing:"; list <<<"$out" >> "$reasons"; }
 
 count_head() { { git grep -h -o -E "$1" HEAD -- "${scope[@]}" || true; } | wc -l; }
 count_tree() { { grep -rhoE "$1" "${scope[@]}" 2>/dev/null || true; } | wc -l; }
 [ "$(count_tree 'expect\(')" -ge "$(count_head 'expect\(')" ] || reject "there are fewer expect() calls than before"
+# The names of the tests in a file that could not run are unknown, so compare the number of declared tests too.
+declared='(^|[^A-Za-z_.])(it|test)(\.each)?[(`]'
+[ "$(count_tree "$declared")" -ge "$(count_head "$declared")" ] || reject "there are fewer tests than before"
 for f in "${older[@]}"; do
   [ -n "$(git status --porcelain -- "$f")" ] || continue
   was=$( { git show "HEAD:$f" | grep -oE 'expect\(' || true; } | wc -l)

@@ -112,6 +112,7 @@ jobs:
         id: check1
         if: steps.r1.outputs.status == 'done'
         continue-on-error: true
+        timeout-minutes: 12
         run: |
           set -o pipefail
           npm --prefix app run check 2>&1 | tee agent-in/check.log
@@ -147,6 +148,7 @@ jobs:
         id: check2
         if: steps.check1.outcome == 'failure'
         continue-on-error: true
+        timeout-minutes: 12
         run: |
           set -o pipefail
           npm --prefix app run check 2>&1 | tee agent-in/check.log
@@ -162,7 +164,7 @@ jobs:
           bash scripts/agent/finish-dev.sh "$N" "$BRANCH" "$outcome"
 
       - name: Report failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

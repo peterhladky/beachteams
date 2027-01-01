@@ -11,6 +11,7 @@
 set -euo pipefail
 mode="${1:?request|triage|verify|record}"
 MARK='<!-- pipeline-question: owner-change -->'
+. "$(dirname "${BASH_SOURCE[0]}")/jest-limited.sh"
 
 run_check() {
   if [ -n "${CHECK_CMD:-}" ]; then "$CHECK_CMD" "$1" >/dev/null 2>&1
@@ -19,7 +20,7 @@ run_check() {
 run_jest() { # run_jest <out.json>; fails if jest wrote no result
   rm -f "$1"
   if [ -n "${JEST_CMD:-}" ]; then "$JEST_CMD" "$1" || true
-  else npm --prefix app run test -- --ci --json --outputFile="$1" >/dev/null 2>&1 || true; fi
+  else jest_all "$1" || true; fi  # never blocked by a test that does not finish
   jq -e '.testResults' "$1" >/dev/null 2>&1
 }
 failing_files() {
