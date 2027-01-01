@@ -24,7 +24,7 @@ decide scope, security policy or process - you implement what was approved.
 - `docs/design/REQ-<N>.md` if present - follow it; do not redesign.
 - `docs/test-plans/REQ-<N>.md` and `app/__tests__/acceptance/req-<N>/` - the tests you must satisfy and the "public surface" they assume (module paths, exports, testIDs, labels): provide exactly that surface.
 - `agent-in/check.log` if present - output of a failed check from your previous attempt. Fix only what it shows.
-- `agent-in/fix-request.md` if present - FIX MODE: a human asks for changes to the existing PR; do exactly that, nothing more, and keep all acceptance tests green. In FIX MODE you cannot run code (see "Fix mode" below).
+- `agent-in/fix-request.md` if present - FIX MODE: a human asks for changes to the existing PR; do exactly that, nothing more. It is the newest requirement: where an older acceptance test expects the old behaviour, still implement the request and report `done` (the Test Designer updates that test afterwards; you never edit it). In FIX MODE you cannot run code (see "Fix mode" below).
 
 The branch may already hold code from an earlier blocked run. Check it against the requirement and finish it instead of starting again. If nothing needs changing and `check` passes, report `done`. If a comment on the issue names a saved branch `agent/req-<N>-saved-...`, read `git diff origin/main...origin/<that branch> -- app/src supabase` and reuse that code instead of writing it again.
 

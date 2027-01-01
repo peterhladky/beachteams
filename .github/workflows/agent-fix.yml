@@ -1,6 +1,9 @@
 name: agent-fix
 
 # Comment "/fix <what to change>" on an agent PR (agent/req-N), written by the approver.
+# The request is the newest requirement: if only older acceptance tests stand in its way, the Test
+# Designer updates them in the same run. It asks ("/fix yes" / "/fix no") only if something significant
+# would be overwritten.
 on:
   issue_comment:
     types: [created]
@@ -31,7 +34,7 @@ jobs:
       startsWith(github.event.comment.body, '/fix') &&
       github.event.sender.login == (vars.APPROVER || github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Resolve pull request
         id: pr
@@ -77,30 +80,39 @@ jobs:
           fi
 
       - name: Prepare inputs
+        id: req
         if: steps.pr.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ steps.pr.outputs.issue }}
           COMMENT_BODY: ${{ github.event.comment.body }}
+          APPROVER: ${{ vars.APPROVER || github.repository_owner }}
         run: |
           bash scripts/agent/prepare-issue.sh "$ISSUE"
-          printf '%s\n' "$COMMENT_BODY" > agent-in/fix-request.md
+          # Copies taken before any agent-written code runs, so the guards cannot be altered by it.
+          cp -R scripts "$RUNNER_TEMP/trusted"
+          echo "before=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          result=$(APPROVER="$APPROVER" bash scripts/agent/owner-change.sh request)
+          echo "$result" >> "$GITHUB_OUTPUT"
+          if [ "$result" = "confirmed=cancel" ]; then
+            gh api "repos/$REPO/issues/$PR/comments" -f body="Nothing runs and nothing changes." >/dev/null
+          fi
 
       - uses: actions/setup-node@v4
-        if: steps.pr.outputs.ok == 'true'
+        if: steps.pr.outputs.ok == 'true' && steps.req.outputs.confirmed != 'cancel'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
 
       - name: Install app dependencies
-        if: steps.pr.outputs.ok == 'true'
+        if: steps.pr.outputs.ok == 'true' && steps.req.outputs.confirmed != 'cancel'
         run: npm --prefix app ci
 
       # The agent cannot run code here: claude-code-action denies it on pull requests opened by a bot
       # (restrict_untrusted_prs, deliberately left on). The workflow runs the checks and gives the agent one retry.
       - name: Attempt 1 - Developer (fix mode)
-        if: steps.pr.outputs.ok == 'true'
+        if: steps.pr.outputs.ok == 'true' && steps.req.outputs.confirmed != 'cancel'
         uses: ./.github/actions/run-agent
         with:
           role: developer
@@ -108,20 +120,24 @@ jobs:
           allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
           max-turns: "40"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
-          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more, and keep all acceptance tests green. You cannot run code in this mode (npm and bash are denied), so do not try: the workflow runs lint, typecheck and tests after you finish. When the changes are made, report status done with checks_passed false. Report blocked only if you cannot make the change."
+          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more. The request is the newest requirement: implement all of it even where older acceptance tests still expect the old behaviour, and never report blocked because of such tests (the Test Designer updates them after you). You cannot run code in this mode (npm and bash are denied), so do not try: the workflow runs lint, typecheck and tests after you finish. When the changes are made, report status done with checks_passed false. Report blocked only if you cannot make the change."
 
       - name: Apply delete list (validated, attempt 1)
-        if: steps.pr.outputs.ok == 'true'
+        if: steps.pr.outputs.ok == 'true' && steps.req.outputs.confirmed != 'cancel'
         run: bash scripts/agent/apply-deletes.sh agent-out/delete.txt
 
       - name: Guards (attempt 1)
         id: r1
-        if: steps.pr.outputs.ok == 'true'
+        if: steps.pr.outputs.ok == 'true' && steps.req.outputs.confirmed != 'cancel'
         run: |
           set -euo pipefail
           bash scripts/ci/protected-paths.sh worktree .
           bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/migrations/)'
           test -z "$(git status --porcelain --untracked-files=all -- app/__tests__/acceptance)" || { echo "::error::acceptance tests were modified"; exit 1; }
+          if jq -e '.status == "blocked" and .blocker_type == "test_defect"' agent-out/result.json >/dev/null 2>&1 \
+             && [ -n "$(git status --porcelain --untracked-files=all -- app/src)" ]; then
+            jq '.status = "done"' agent-out/result.json > "$RUNNER_TEMP/result.json" && cp "$RUNNER_TEMP/result.json" agent-out/result.json
+          fi
           echo "status=$(jq -r '.status // "missing"' agent-out/result.json 2>/dev/null || echo missing)" >> "$GITHUB_OUTPUT"
 
       - name: Checks (attempt 1)
@@ -132,9 +148,14 @@ jobs:
           set -o pipefail
           npm --prefix app run check 2>&1 | tee agent-in/check.log
 
+      - name: Do only acceptance tests fail? (attempt 1)
+        id: triage1
+        if: steps.check1.outcome == 'failure'
+        run: echo "kind=$(bash "$RUNNER_TEMP/trusted/agent/owner-change.sh" triage)" >> "$GITHUB_OUTPUT"
+
       # The checks executed code from the branch. Do not start another agent if that changed the plumbing.
       - name: Prepare attempt 2
-        if: steps.check1.outcome == 'failure'
+        if: steps.triage1.outputs.kind == 'other'
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain --untracked-files=all -- .github scripts)" || { echo "::error::the checks modified .github or scripts"; exit 1; }
@@ -143,7 +164,7 @@ jobs:
           mkdir agent-out
 
       - name: Attempt 2 - Developer (fix failing checks)
-        if: steps.check1.outcome == 'failure'
+        if: steps.triage1.outputs.kind == 'other'
         continue-on-error: true
         uses: ./.github/actions/run-agent
         with:
@@ -152,11 +173,11 @@ jobs:
           allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(git diff:*),Bash(git status:*),Bash(git log:*),WebFetch(domain:docs.expo.dev),WebFetch(domain:reactnative.dev),WebFetch(domain:supabase.com)"
           max-turns: "30"
           model: ${{ vars.AGENT_MODEL || 'sonnet' }}
-          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more, and keep all acceptance tests green. You cannot run code in this mode (npm and bash are denied), so do not try: the workflow runs lint, typecheck and tests after you finish. When the changes are made, report status done with checks_passed false. Report blocked only if you cannot make the change. This is attempt 2 of 2: your earlier changes are in the working tree but the checks failed; the log is in agent-in/check.log. Fix only what the log shows. agent-out/pr-body.md must describe all changes made for this fix request."
+          extra-instructions: "FIX MODE: the file agent-in/fix-request.md contains a change request from the repository owner for the existing pull request. Apply exactly that, nothing more. The request is the newest requirement: implement all of it even where older acceptance tests still expect the old behaviour, and never report blocked because of such tests (the Test Designer updates them after you). You cannot run code in this mode (npm and bash are denied), so do not try: the workflow runs lint, typecheck and tests after you finish. When the changes are made, report status done with checks_passed false. Report blocked only if you cannot make the change. This is attempt 2 of 2: your earlier changes are in the working tree but the checks failed; the log is in agent-in/check.log. Fix only what the log shows. agent-out/pr-body.md must describe all changes made for this fix request."
 
       # If attempt 2 crashed or gave up, still deliver attempt 1 (marked FAILED) instead of discarding the work.
       - name: Keep the first report if attempt 2 produced none
-        if: steps.check1.outcome == 'failure'
+        if: steps.triage1.outputs.kind == 'other'
         run: |
           set -euo pipefail
           status=$(jq -r '.status // "missing"' agent-out/result.json 2>/dev/null || echo missing)
@@ -167,11 +188,11 @@ jobs:
           fi
 
       - name: Apply delete list (validated, attempt 2)
-        if: steps.check1.outcome == 'failure'
+        if: steps.triage1.outputs.kind == 'other'
         run: bash scripts/agent/apply-deletes.sh agent-out/delete.txt
 
       - name: Guards (attempt 2)
-        if: steps.check1.outcome == 'failure'
+        if: steps.triage1.outputs.kind == 'other'
         run: |
           set -euo pipefail
           bash scripts/ci/protected-paths.sh worktree .
@@ -180,22 +201,111 @@ jobs:
 
       - name: Checks (attempt 2)
         id: check2
-        if: steps.check1.outcome == 'failure'
+        if: steps.triage1.outputs.kind == 'other'
         continue-on-error: true
         run: |
           set -o pipefail
           npm --prefix app run check 2>&1 | tee agent-in/check.log
 
-      - name: Apply result
-        if: steps.pr.outputs.ok == 'true'
+      - name: Do only acceptance tests fail? (attempt 2)
+        id: triage2
+        if: steps.check2.outcome == 'failure'
+        run: echo "kind=$(bash "$RUNNER_TEMP/trusted/agent/owner-change.sh" triage)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the Developer's work before the tests are updated
+        id: keep
+        if: steps.triage1.outputs.kind == 'tests' || steps.triage2.outputs.kind == 'tests'
         env:
+          N: ${{ steps.pr.outputs.issue }}
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=all -- .github scripts)" || { echo "::error::the checks modified .github or scripts"; exit 1; }
+          git add -A
+          git commit -q -m "fix: requested changes on PR #$PR" || true
+          rm -rf "$RUNNER_TEMP/agent-out-dev"
+          mv agent-out "$RUNNER_TEMP/agent-out-dev"
+          mkdir agent-out
+          files=$(sed -E 's/[][(){}.*+?^$|\\]/\\&/g; s/$/$/' agent-in/failing-older-tests.txt | paste -sd'|' -)
+          echo "allow=^(app/__tests__/helpers/|docs/test-plans/REQ-$N\.md\$|$files)" >> "$GITHUB_OUTPUT"
+
+      - name: Test Designer (change mode)
+        if: steps.keep.outcome == 'success'
+        uses: ./.github/actions/run-agent
+        with:
+          role: test-designer
+          oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed-tools: "Read,Glob,Grep,Write,Edit,Bash(npm --prefix app run typecheck),Bash(npm --prefix app run test:*),Bash(bash scripts/agent/run-tests.sh:*),Bash(bash scripts/agent/search-deps.sh:*),Bash(ls:*)"
+          max-turns: "60"
+          model: ${{ vars.AGENT_MODEL || 'sonnet' }}
+          extra-instructions: "CHANGE MODE: follow the section 'Change mode' of your role file. The owner's request is in agent-in/fix-request.md, the failing test files in agent-in/failing-older-tests.txt. OWNER_CONFIRMED=${{ steps.req.outputs.confirmed }}."
+
+      - name: Verify the test update
+        id: tests
+        if: steps.keep.outcome == 'success'
+        env:
+          ALLOW: ${{ steps.keep.outputs.allow }}
+          ALLOW_DELETE: ""
+          CONFIRMED: ${{ steps.req.outputs.confirmed }}
+        run: |
+          set -euo pipefail
+          bash "$RUNNER_TEMP/trusted/ci/protected-paths.sh" worktree .
+          bash "$RUNNER_TEMP/trusted/ci/assert-only-changed.sh" "$ALLOW"
+          status=$(jq -r '.status // "missing"' agent-out/result.json 2>/dev/null || echo missing)
+          ask=""
+          if [ "$status" = needs_decision ]; then
+            ask=$(jq -r '.question // "" | gsub("[\r\n]+"; " ") | .[0:600]' agent-out/result.json)
+          elif ! why=$(bash "$RUNNER_TEMP/trusted/agent/owner-change.sh" verify "$CONFIRMED"); then
+            ask="Your request cannot be completed without this. Go ahead anyway?"$'\n\n'"$why"
+          fi
+          bash "$RUNNER_TEMP/trusted/ci/assert-only-changed.sh" "$ALLOW"
+          cp agent-out/comment.md "$RUNNER_TEMP/test-notes.md" 2>/dev/null || true
+          rm -rf agent-out && cp -R "$RUNNER_TEMP/agent-out-dev" agent-out
+          if [ -n "$ask" ]; then
+            printf '%s\n' "$ask" > "$RUNNER_TEMP/question.md"
+            echo "ask=true" >> "$GITHUB_OUTPUT"
+          else
+            [ ! -f "$RUNNER_TEMP/test-notes.md" ] || cp "$RUNNER_TEMP/test-notes.md" agent-out/test-notes.md
+          fi
+
+      - name: Ask the owner (something significant would be overwritten)
+        if: steps.tests.outputs.ask == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRMED: ${{ steps.req.outputs.confirmed }}
+        run: |
+          set -euo pipefail
+          {
+            if [ "$CONFIRMED" != true ]; then
+              echo "<!-- pipeline-question: owner-change -->"
+              echo "**Question before anything is changed:**"
+              echo
+              cat "$RUNNER_TEMP/question.md"
+              echo
+              echo "Reply \`/fix yes\` to go ahead or \`/fix no\` to drop it. Nothing was pushed."
+            else
+              echo "Your confirmed request could not be completed, nothing was pushed:"
+              echo
+              cat "$RUNNER_TEMP/question.md"
+              echo
+              echo "Workflow run: $RUN_URL"
+            fi
+          } > "$RUNNER_TEMP/ask.md"
+          gh api "repos/$REPO/issues/$PR/comments" -F "body=@$RUNNER_TEMP/ask.md" >/dev/null
+
+      - name: Apply result
+        if: steps.pr.outputs.ok == 'true' && steps.req.outputs.confirmed != 'cancel' && steps.tests.outputs.ask != 'true'
+        env:
+          ISSUE: ${{ steps.pr.outputs.issue }}
+          BEFORE: ${{ steps.req.outputs.before }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          TESTS: ${{ steps.tests.outcome }}
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.branch }}
           C1: ${{ steps.check1.outcome }}
           C2: ${{ steps.check2.outcome }}
         run: |
           outcome=failure
-          if [ "$C1" = success ] || [ "$C2" = success ]; then outcome=success; fi
+          if [ "$C1" = success ] || [ "$C2" = success ] || [ "$TESTS" = success ]; then outcome=success; fi
           bash scripts/agent/finish-fix.sh "$PR" "$BRANCH" "$outcome"
 
       - name: Report failure
