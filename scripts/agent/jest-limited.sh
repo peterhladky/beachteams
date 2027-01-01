@@ -16,12 +16,23 @@ jest_workers() { local c; c=$(nproc 2>/dev/null || echo 2); echo $(( c > 3 ? c -
 jest_once() {
   local out="$1" secs="$2" rc=0; shift 2
   rm -f "$out"; : > "$out.progress"
-  # KILL, not TERM: a node process in an endless loop never gets to handle TERM.
-  { JEST_PROGRESS="$out.progress" timeout -s KILL "$secs" npm --prefix app run test -- --ci "$@" \
-      --maxWorkers="$(jest_workers)" --workerIdleMemoryLimit=4GB \
-      --reporters=default --reporters="$JEST_PROGRESS_REPORTER" --json --outputFile="$out" >"$out.log" 2>&1; } 2>/dev/null || rc=$?
+  # Its own session, so that the whole process group can be killed. Not `timeout`: on some systems (GitHub's
+  # runner) it kills only npm, and the looping test process lives on. KILL, not TERM: a node process in an
+  # endless loop never gets to handle TERM.
+  JEST_PROGRESS="$out.progress" setsid npm --prefix app run test -- --ci "$@" \
+    --maxWorkers="$(jest_workers)" --workerIdleMemoryLimit=4GB \
+    --reporters=default --reporters="$JEST_PROGRESS_REPORTER" --json --outputFile="$out" >"$out.log" 2>&1 </dev/null &
+  local pid=$! end=$((SECONDS + secs))
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$end" ]; then
+      kill -KILL -- "-$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      rm -f "$out"; return 9
+    fi
+    sleep 0.5
+  done
+  wait "$pid" || rc=$?
   JEST_RC=$rc
-  case "$rc" in 124|137) rm -f "$out"; return 9 ;; esac
   return 0
 }
 
