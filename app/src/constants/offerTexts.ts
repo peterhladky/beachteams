@@ -40,6 +40,13 @@ const en = {
   applyFailed: 'Could not apply. Please try again.',
   withdrawFailed: 'Could not take back your application. Please try again.',
   offerFull: 'This offer is already full.',
+  cancelOffer: 'Cancel offer',
+  cancelTitle: 'Cancel this offer?',
+  cancelNoteLabel: 'Reason or apology (optional)',
+  keepOffer: 'Keep offer',
+  cancelError: 'Could not cancel the offer. Please try again.',
+  cancelled: 'Cancelled',
+  offersCancelLoadFailed: 'Could not load the offers you can cancel.',
 };
 
 export type OfferTexts = typeof en;
@@ -84,6 +91,13 @@ const sk: OfferTexts = {
   applyFailed: 'Prihlásenie sa nepodarilo. Skús to znova.',
   withdrawFailed: 'Prihlášku sa nepodarilo vziať späť. Skús to znova.',
   offerFull: 'Táto ponuka je už plná.',
+  cancelOffer: 'Zrušiť ponuku',
+  cancelTitle: 'Zrušiť túto ponuku?',
+  cancelNoteLabel: 'Dôvod alebo ospravedlnenie (nepovinné)',
+  keepOffer: 'Ponechať ponuku',
+  cancelError: 'Ponuku sa nepodarilo zrušiť. Skús to znova.',
+  cancelled: 'Zrušená',
+  offersCancelLoadFailed: 'Ponuky, ktoré môžeš zrušiť, sa nepodarilo načítať.',
 };
 
 export const offerTextsByLanguage: Record<Language, OfferTexts> = { en, sk };

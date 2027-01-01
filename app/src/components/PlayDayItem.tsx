@@ -1,11 +1,15 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../constants/theme';
-import { usePlayTexts } from '../hooks/useLanguage';
+import { useOfferTexts, usePlayTexts } from '../hooks/useLanguage';
+import { usePlayOffers } from '../hooks/usePlayOffers';
 import { usePlayPlayers } from '../hooks/usePlayPlayers';
 import { usePlayReplacements } from '../hooks/usePlayReplacements';
 import type { Play } from '../services/plays';
+import type { CancellableOffer } from '../services/replacementOffers';
+import { CancelOfferModal } from './CancelOfferModal';
+import { canCallForReplacement } from './ReplacementOfferButton';
 
 type Props = {
   play: Play;
@@ -44,7 +48,18 @@ export function PlayDayItem({ play, expanded, onToggle, action }: Props) {
 export function PlayDayDetails({ play }: { play: Play }) {
   const playTexts = usePlayTexts();
   const { state, retry } = usePlayPlayers(play.teamId, play.asReplacement ? play.date : undefined);
+  const offerTexts = useOfferTexts();
   const replacements = usePlayReplacements(play.teamId, play.date);
+  const canCancel = canCallForReplacement(play);
+  const playOffers = usePlayOffers(play.teamId, play.date, canCancel);
+  const [cancelling, setCancelling] = useState<CancellableOffer | null>(null);
+  const reloadReplacements = replacements.retry;
+  const reloadOffers = playOffers.reload;
+  const handleCancelled = useCallback(() => {
+    setCancelling(null);
+    reloadOffers();
+    reloadReplacements();
+  }, [reloadOffers, reloadReplacements]);
 
   return (
     <View style={styles.details}>
@@ -108,6 +123,48 @@ export function PlayDayDetails({ play }: { play: Play }) {
           </Pressable>
         </View>
       ) : null}
+
+      {canCancel && playOffers.state.status === 'ready'
+        ? playOffers.state.offers.map((offer) => (
+            <View key={`offer-${offer.id}`} style={styles.block}>
+              {offer.playerNames ? <Text style={styles.body}>{offer.playerNames}</Text> : null}
+              <Pressable
+                testID={`cancel-offer-${offer.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={offerTexts.cancelOffer}
+                onPress={() => setCancelling(offer)}
+                style={styles.dangerButton}
+              >
+                <Text style={styles.buttonText}>{offerTexts.cancelOffer}</Text>
+              </Pressable>
+            </View>
+          ))
+        : null}
+
+      {canCancel && playOffers.state.status === 'error' ? (
+        <View style={styles.block}>
+          <Text accessibilityRole="alert" style={styles.error}>
+            {offerTexts.offersCancelLoadFailed}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={playTexts.tryAgain}
+            onPress={playOffers.retry}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>{playTexts.tryAgain}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {cancelling ? (
+        <CancelOfferModal
+          offerId={cancelling.id}
+          playerNames={cancelling.playerNames}
+          onCancelled={handleCancelled}
+          onKeep={() => setCancelling(null)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -133,6 +190,14 @@ const styles = StyleSheet.create({
   error: { fontSize: 16, color: '#B00020' },
   button: {
     backgroundColor: theme.blue,
+    borderRadius: 8,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  dangerButton: {
+    backgroundColor: '#B00020',
     borderRadius: 8,
     minHeight: 48,
     alignItems: 'center',

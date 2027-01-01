@@ -30,6 +30,12 @@ export function ReplacementOfferCard({
   const { language } = useLanguage();
   return (
     <View testID={`offer-card-${offer.id}`} style={styles.card}>
+      {offer.cancelled ? (
+        <>
+          <Text style={styles.cancelled}>{offerTexts.cancelled}</Text>
+          {offer.cancelNote ? <Text style={styles.cancelNote}>{offer.cancelNote}</Text> : null}
+        </>
+      ) : null}
       <View style={styles.row}>
         <Text style={styles.lineBold}>{formatPlayDate(offer.playDate, language)}</Text>
         <Splitter />
@@ -53,8 +59,10 @@ export function ReplacementOfferCard({
           </View>
         ))}
       </View>
-      <Text style={styles.places}>{offerTexts.placesTaken(offer.placesTaken, offer.placesTotal)}</Text>
-      {offer.iHoldPlace ? (
+      {offer.cancelled ? null : (
+        <Text style={styles.places}>{offerTexts.placesTaken(offer.placesTaken, offer.placesTotal)}</Text>
+      )}
+      {offer.cancelled ? null : offer.iHoldPlace ? (
         <>
           <Text style={styles.holding}>{offerTexts.youHavePlace}</Text>
           <Pressable
@@ -93,6 +101,8 @@ const styles = StyleSheet.create({
     gap: 4,
     alignItems: 'center',
   },
+  cancelled: { fontSize: 16, fontWeight: '700', color: '#B00020', textAlign: 'center' },
+  cancelNote: { fontSize: 16, color: '#B00020', textAlign: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   splitter: { marginHorizontal: 8, fontSize: 12, textAlign: 'center' },
   team: { fontSize: 16, fontWeight: 'normal', color: theme.text, textAlign: 'center' },

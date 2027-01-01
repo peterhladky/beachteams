@@ -104,6 +104,8 @@ export type MyOffer = {
   placesTotal: number;
   placesTaken: number;
   iHoldPlace: boolean;
+  cancelled: boolean;
+  cancelNote: string | null;
 };
 
 export type ListMyOffersResult = { ok: true; offers: MyOffer[] } | { ok: false };
@@ -122,6 +124,8 @@ type MyOfferRow = {
   places_total: number;
   places_taken: number;
   i_hold_place: boolean;
+  cancelled?: boolean | null;
+  cancel_note?: string | null;
 };
 
 /** Offers meant for the logged-in member (the server decides which). Names only, never contact data. */
@@ -154,6 +158,8 @@ export async function listMyReplacementOffers(): Promise<ListMyOffersResult> {
         placesTotal: Number(row.places_total ?? 0),
         placesTaken: Number(row.places_taken ?? 0),
         iHoldPlace: row.i_hold_place === true,
+        cancelled: row.cancelled === true,
+        cancelNote: row.cancel_note ?? null,
       })),
     };
   } catch (err) {
@@ -186,6 +192,41 @@ export async function applyForOffer(offerId: string): Promise<ApplyResult> {
 export async function withdrawApplication(offerId: string): Promise<WithdrawResult> {
   try {
     const { error } = await client().rpc('withdraw_replacement_application', { p_offer: offerId });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
+export type CancellableOffer = { id: string; playerNames: string };
+export type ListCancellableResult = { ok: true; offers: CancellableOffer[] } | { ok: false };
+export type CancelOfferResult = { ok: true } | { ok: false };
+
+/** Offers of one play that the logged-in member may cancel (the server decides). */
+export async function listCancellableOffers(teamId: string, date: string): Promise<ListCancellableResult> {
+  try {
+    const { data, error } = await client().rpc('play_cancellable_offers', { p_team: teamId, p_play_date: date });
+    if (error) {
+      logDevError(error);
+      return { ok: false };
+    }
+    const rows = (data ?? []) as { offer_id: string; player_names: string | null }[];
+    return { ok: true, offers: rows.map((row) => ({ id: row.offer_id, playerNames: row.player_names ?? '' })) };
+  } catch (err) {
+    logDevError(err);
+    return { ok: false };
+  }
+}
+
+/** Cancels one offer with an optional note. No server message is returned. */
+export async function cancelOffer(offerId: string, note: string | null): Promise<CancelOfferResult> {
+  try {
+    const { error } = await client().rpc('cancel_replacement_offer', { p_offer: offerId, p_note: note });
     if (error) {
       logDevError(error);
       return { ok: false };
