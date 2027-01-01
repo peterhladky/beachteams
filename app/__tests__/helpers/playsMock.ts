@@ -68,6 +68,16 @@ export function createPlaysBackend() {
     holding: [] as string[],
     /** When set, `my_plays` waits for this promise before answering (loading state). */
     playsGate: null as Promise<void> | null,
+    /** `play_cancellable_offers` rows by `<team id>|<YYYY-MM-DD>`: offers the logged-in user may cancel (REQ-87). */
+    cancellable: {} as Record<string, { offer_id: string; player_names: string }[]>,
+    /** `play_cancellable_offers` fails (REQ-87). */
+    cancellableFails: false as Failure,
+    /** `cancel_replacement_offer` fails (REQ-87). While set, every call fails. */
+    cancelFails: false as Failure,
+    /** When set, `cancel_replacement_offer` waits for this promise before answering (REQ-87). */
+    cancelGate: null as Promise<void> | null,
+    /** Called after a successful `cancel_replacement_offer`, so a test can change what the server returns next. */
+    onCancelled: null as ((offerId: string) => void) | null,
   };
 
   const rpc = jest.fn(async (name: string, args: Record<string, unknown>) => {
@@ -135,6 +145,26 @@ export function createPlaysBackend() {
       const names = state.replacements[`${String(args.p_team)}|${String(args.p_play_date)}`] ?? [];
       return { data: names.map((n) => ({ name: n })), error: null };
     }
+    if (name === 'play_cancellable_offers') {
+      if (state.cancellableFails === 'reject') throw new TypeError('Network request failed');
+      if (state.cancellableFails === 'error') {
+        return { data: null, error: { message: 'internal: cancellable-secret-detail', code: 'XX000' } };
+      }
+      return { data: state.cancellable[`${String(args.p_team)}|${String(args.p_play_date)}`] ?? [], error: null };
+    }
+    if (name === 'cancel_replacement_offer') {
+      if (state.cancelGate) await state.cancelGate;
+      if (state.cancelFails === 'reject') throw new TypeError('Network request failed cancel-secret-detail');
+      if (state.cancelFails === 'error') {
+        return { data: null, error: { message: 'internal: cancel-secret-detail', code: 'XX000' } };
+      }
+      const offerId = String(args.p_offer);
+      for (const key of Object.keys(state.cancellable)) {
+        state.cancellable[key] = state.cancellable[key].filter((o) => o.offer_id !== offerId);
+      }
+      state.onCancelled?.(offerId);
+      return { data: null, error: null };
+    }
     return { data: null, error: { message: `unknown function ${name}`, code: '42883' } };
   });
 
@@ -159,6 +189,11 @@ export function createPlaysBackend() {
       state.replacementsFails = false;
       state.holding = [];
       state.playsGate = null;
+      state.cancellable = {};
+      state.cancellableFails = false;
+      state.cancelFails = false;
+      state.cancelGate = null;
+      state.onCancelled = null;
       rpc.mockClear();
       from.mockClear();
     },
