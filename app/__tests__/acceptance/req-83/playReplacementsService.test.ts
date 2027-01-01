@@ -47,14 +47,17 @@ describe('REQ-83: Show accepted replacement players in the play pop-up (service 
   describe('migration text (AC-3, AC-4, AC-6: enforced by the database)', () => {
     const dir = `${__dirname}/../../../../supabase/migrations`;
     const find = (): string[] =>
+      // newest definition first: later requirements (REQ-87) replace the function
       fs
         .readdirSync(dir)
+        .sort()
+        .reverse()
         .map((f) => fs.readFileSync(`${dir}/${f}`, 'utf8'))
         .filter((sql) => /function\s+public\.play_replacements\s*\(/i.test(sql));
 
     it('AC-6: a migration defines public.play_replacements as security definer checking team membership', () => {
       const files = find();
-      expect(files).toHaveLength(1);
+      expect(files.length).toBeGreaterThanOrEqual(1);
       const sql = files[0];
       expect(sql).toMatch(/security\s+definer/i);
       expect(sql).toMatch(/set\s+search_path\s*=\s*''/i);
@@ -78,7 +81,12 @@ describe('REQ-83: Show accepted replacement players in the play pop-up (service 
     });
 
     it('AC-4: it reads the applications (taken-back ones are deleted rows) and adds no table policy', () => {
-      const sql = find()[0] ?? '';
+      const all = find()[0] ?? '';
+      // only this function's own definition counts (a later migration may also alter tables elsewhere)
+      const start = all.search(/function\s+public\.play_replacements\s*\(/i);
+      const rest = all.slice(start);
+      const next = rest.slice(1).search(/create\s+(or\s+replace\s+)?function/i);
+      const sql = next === -1 ? rest : rest.slice(0, next + 1);
       expect(sql).toMatch(/replacement_offer_applications/);
       expect(sql).not.toMatch(/create\s+policy/i);
       expect(sql).not.toMatch(/alter\s+table/i);

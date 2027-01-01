@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
-import { H, setToday } from '../../helpers/agendaHelpers';
+import { agendaDay, H, setToday } from '../../helpers/agendaHelpers';
 import { offers } from '../../helpers/offersMock';
 import { ME, playTeam, SOMEONE_ELSE } from '../../helpers/playsMock';
 
@@ -124,8 +124,9 @@ describe('REQ-87: Cancel a replacement offer with an optional note', () => {
     await screen.findByRole('tab', { name: 'Day', ...H });
     await fireEvent.press(screen.getByRole('tab', { name: 'Day', ...H }));
     await screen.findByTestId('agenda-list', H);
-    const row = await screen.findByTestId('day-play-t1', H);
-    await fireEvent.press(row);
+    // the agenda lists many days and the team plays every Monday: scope to today
+    await waitFor(() => expect(agendaDay(TODAY).getByTestId('day-play-t1', H)).toBeTruthy());
+    await fireEvent.press(agendaDay(TODAY).getByTestId('day-play-t1', H));
     await waitFor(() => expect(offerButton('o1')).toBeTruthy());
   });
 
