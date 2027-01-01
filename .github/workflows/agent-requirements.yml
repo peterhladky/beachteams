@@ -64,5 +64,5 @@ jobs:
         run: bash scripts/agent/apply-re-result.sh "$N"
 
       - name: Report failure
-        if: failure() && steps.q.outputs.go == 'true'
+        if: (failure() || cancelled()) && steps.q.outputs.go == 'true'
         run: bash scripts/agent/fail.sh "$N" "The Requirements Engineer run failed. Re-apply the label state:needs-re to retry." state:needs-re

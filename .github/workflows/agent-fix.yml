@@ -144,6 +144,7 @@ jobs:
         id: check1
         if: steps.r1.outputs.status == 'done'
         continue-on-error: true
+        timeout-minutes: 12
         run: |
           set -o pipefail
           npm --prefix app run check 2>&1 | tee agent-in/check.log
@@ -203,6 +204,7 @@ jobs:
         id: check2
         if: steps.triage1.outputs.kind == 'other'
         continue-on-error: true
+        timeout-minutes: 12
         run: |
           set -o pipefail
           npm --prefix app run check 2>&1 | tee agent-in/check.log
@@ -309,7 +311,7 @@ jobs:
           bash scripts/agent/finish-fix.sh "$PR" "$BRANCH" "$outcome"
 
       - name: Report failure
-        if: failure() && steps.pr.outputs.ok == 'true'
+        if: (failure() || cancelled()) && steps.pr.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/agent/fail.sh "$PR" "The /fix run failed or broke a guard. Nothing was pushed."

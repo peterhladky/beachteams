@@ -98,7 +98,7 @@ jobs:
         run: bash scripts/agent/apply-review.sh "$PR" "$SHA"
 
       - name: Report failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           SHA: ${{ steps.pr.outputs.sha }}
         run: |

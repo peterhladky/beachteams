@@ -99,7 +99,7 @@ jobs:
         run: bash scripts/agent/finish-testdesigner.sh "$N" "$LABEL"
 
       - name: Report failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/agent/fail.sh "$N" "The Test Designer run failed. Re-apply the label ${LABEL} to retry." "$LABEL"

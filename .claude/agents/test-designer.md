@@ -40,13 +40,15 @@ application code.
    - Assert observable behaviour (text, accessible roles, calls made with expected arguments), not implementation details. Include the negative/error/empty cases from the criteria.
    - Never assert that a whole screen shows nothing else (no allow-list of all texts or elements): later requirements add content. To prove something is absent, query for that specific thing.
    - Tests must be able to FAIL: they import the not-yet-existing modules or assert the not-yet-existing behaviour. A test that passes before the feature exists is wrong.
+   - A mock that replaces a helper's default must keep its side effects: overriding `mockAuth.signOut` must still tell the auth listeners (call the default implementation), because the app learns about log-in and log-out only from them.
+   - Never call `jest.useFakeTimers()` for timers after a screen was rendered: the clean-up after the test can then loop forever, and jest's timeout cannot stop it. To wait for a short time limit of the app use real timers with `findBy...(..., {}, { timeout })` and a longer test timeout.
 5. Run `npm --prefix app run typecheck` and `npm --prefix app run test -- acceptance/req-<N>` once to confirm that tests are syntactically valid and fail for the *right reason* (missing feature), not because of a typo or broken mock. Fix your own test mistakes; never "fix" a failure by removing assertions. Then run `npm --prefix app run test` once: older tests still pass, except ones you changed to expect the new behaviour.
 6. Write the test plan and outputs.
 
 ## Repair mode (only when the workflow says REPAIR MODE; overrides the procedure above)
 The Developer says acceptance tests cannot pass with a correct implementation of `REQ-<N>`. The report is in `agent-in/test-defect.md`; the Developer's unfinished code is in the working tree.
 **The newest approved requirement wins.** `REQ-<N>` (its criteria, replaced criteria, design note and test plan) overrides what an older test expects. No `Replaces:` line from the owner is needed.
-1. Verify the claim yourself against the requirement. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>` and each file listed in `agent-in/failing-older-tests.txt`. Read `agent-in/owner-answers.md`: the owner's yes/no answers are final, never ask the same thing again.
+1. Verify the claim yourself against the requirement. Run `bash scripts/agent/run-tests.sh acceptance/req-<N>` and each file listed in `agent-in/failing-older-tests.txt`. Files listed in `agent-in/hanging-tests.txt` never finish: read them first and run their tests one by one (`-t "AC-<k>"`), never the whole file before the endless loop is fixed. Read `agent-in/owner-answers.md`: the owner's yes/no answers are final, never ask the same thing again.
 2. The requirement decides, not the code: never adapt a test to what the Developer happened to build.
 3. Sort every failing test into one of three:
    - **The code is wrong** (a correct implementation of `REQ-<N>` could pass the test): leave the test unchanged and say in the comment how to satisfy it.
