@@ -22,6 +22,8 @@ jest.mock('../../../src/services/pushTokens', () => ({
 }));
 
 const events: string[] = [];
+// The default fake ends the session AND tells the auth listeners, which is how the app learns about a log-out.
+const defaultSignOut = mockAuth.signOut.getMockImplementation()!;
 
 beforeEach(() => {
   events.length = 0;
@@ -35,8 +37,7 @@ beforeEach(() => {
   mockAuth.signOut.mockClear();
   mockAuth.signOut.mockImplementation(async () => {
     events.push('signOut');
-    mockAuth.__setSession(null);
-    return { error: null };
+    return defaultSignOut();
   });
 });
 
@@ -123,14 +124,12 @@ describe('REQ-86: Register a phone for push notifications (app side)', () => {
       return new Promise<void>(() => undefined);
     });
     const confirm = await openProfileAndGetConfirm();
-    jest.useFakeTimers();
     await act(async () => {
       confirm();
-      await jest.advanceTimersByTimeAsync(15000);
     });
-    jest.useRealTimers();
-    expect(await screen.findByRole('button', { name: 'Log in', hidden: true })).toBeTruthy();
+    // Real timers on purpose: fake timers switched on after the render make the clean-up loop forever.
+    expect(await screen.findByRole('button', { name: 'Log in', hidden: true }, { timeout: 15000 })).toBeTruthy();
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
     expect(events).toEqual(['remove', 'signOut']);
-  });
+  }, 20000);
 });
