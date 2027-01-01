@@ -134,9 +134,9 @@ describe('REQ-69: Make team rows on My Teams and Manage Teams narrower and frame
     backend.seed(first(), second());
     await openManage();
     const row = within(await screen.findByTestId('team-row-a1', { hidden: true }));
-    expect(row.getByText('S/26', { hidden: true })).toBeTruthy();
+    expect(row.getByText('Summer 2026', { hidden: true })).toBeTruthy();
     expect(row.getByText('Slávia/3', { hidden: true })).toBeTruthy();
-    expect(row.getByText('Mon', { hidden: true })).toBeTruthy();
+    expect(row.getByText('Monday', { hidden: true })).toBeTruthy();
     expect(row.getByText('18:00 - 19:30', { hidden: true })).toBeTruthy();
     const other = within(await screen.findByTestId('team-row-i1', { hidden: true }));
     expect(other.getByText('Inactive', { hidden: true })).toBeTruthy();

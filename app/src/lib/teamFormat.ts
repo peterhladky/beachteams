@@ -10,6 +10,12 @@ export function formatSeason(season: string, year: number, language: Language = 
   return `${letter}/${pad(year % 100)}`;
 }
 
+/** "Summer 2026" or "Winter 2025" (English); "Leto 2026" or "Zima 2025" (Slovak). */
+export function formatSeasonLong(season: string, year: number, language: Language = 'en'): string {
+  const names = teamTextsByLanguage[language].seasons;
+  return `${season === 'winter' ? names.winter : names.summer} ${year}`;
+}
+
 export function formatPlaceCourt(place: string, court: string): string {
   return `${place}/${court}`;
 }
@@ -17,6 +23,11 @@ export function formatPlaceCourt(place: string, court: string): string {
 /** 1 = Monday ... 7 = Sunday -> "Mon" ... "Sun". */
 export function formatWeekday(weekday: number, language: Language = 'en'): string {
   return teamTextsByLanguage[language].weekdays[weekday - 1]?.short ?? '';
+}
+
+/** 1 = Monday ... 7 = Sunday -> "Monday" ... "Sunday". */
+export function formatWeekdayLong(weekday: number, language: Language = 'en'): string {
+  return teamTextsByLanguage[language].weekdays[weekday - 1]?.label ?? '';
 }
 
 /** "18:00:00" -> "18:00". */

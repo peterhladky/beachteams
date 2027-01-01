@@ -162,7 +162,7 @@ describe('REQ-58: Edit the schedule of an owned team in Manage Teams', () => {
     await tapSave();
 
     // Back on Manage Teams, showing the new values.
-    expect(await screen.findByText('Tue', { hidden: true })).toBeTruthy();
+    expect(await screen.findByText('Tuesday', { hidden: true })).toBeTruthy();
     expect(screen.getByText('19:00 - 20:30', { hidden: true })).toBeTruthy();
     expect(screen).toHavePathname('/manage-teams');
     expect(screen.queryByRole('button', { name: 'Save', hidden: true })).toBeNull();

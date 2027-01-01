@@ -635,7 +635,8 @@ describe('REQ-110: Show Teams screens in English or Slovak per saved language', 
       backend.seed(...weekTeams());
       await open('/manage-teams');
       await screen.findByTestId('team-row-w1', H);
-      ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'].forEach((short, i) => {
+      // REQ-139 AC-10: Manage Teams rows show the long weekday names.
+      ['pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'sobota', 'nedeľa'].forEach((short, i) => {
         expect(within(rowOf(`w${i + 1}`)).getByText(short, H)).toBeTruthy();
       });
       for (const english of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) expect(queryText(english)).toBeNull();
@@ -658,7 +659,7 @@ describe('REQ-110: Show Teams screens in English or Slovak per saved language', 
       await open('/manage-teams');
       expect(await screen.findByRole('button', { name: /Winter Hall/, ...H })).toBeTruthy();
       expect(within(rowOf('a1')).getByText('Winter Hall/A', H)).toBeTruthy();
-      expect(within(rowOf('a1')).getByText('Po', H)).toBeTruthy();
+      expect(within(rowOf('a1')).getByText('pondelok', H)).toBeTruthy();
     });
   });
 
@@ -743,7 +744,7 @@ describe('REQ-110: Show Teams screens in English or Slovak per saved language', 
       expect(await screen.findByRole('button', { name: /^Edit team: .*Winter Hall/, ...H })).toBeTruthy();
       expect(screen.getByRole('switch', { name: /^Active: .*Winter Hall/, ...H })).toBeTruthy();
       expect(text('Inactive')).toBeTruthy();
-      expect(within(rowOf('i1')).getByText('Wed', H)).toBeTruthy();
+      expect(within(rowOf('i1')).getByText('Wednesday', H)).toBeTruthy();
       await fireEvent(screen.getByRole('switch', { name: /^Active: .*Winter Hall/, ...H }), 'valueChange', false);
       const [title, , buttons] = alertSpy.mock.calls[0];
       expect(title).toBe('Deactivate this team?');

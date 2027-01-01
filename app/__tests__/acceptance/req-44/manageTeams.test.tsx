@@ -98,12 +98,12 @@ describe('REQ-44: Manage Teams: list owned teams, deactivate and reactivate', ()
     backend.seed(activeTeam(), inactiveTeam(), playedOnly());
     await openManage();
     expect(await screen.findByText('Slávia/3', { hidden: true })).toBeTruthy();
-    expect(screen.getByText('S/26', { hidden: true })).toBeTruthy();
-    expect(screen.getByText('Mon', { hidden: true })).toBeTruthy();
+    expect(screen.getByText('Summer 2026', { hidden: true })).toBeTruthy();
+    expect(screen.getByText('Monday', { hidden: true })).toBeTruthy();
     expect(screen.getByText('18:00 - 19:30', { hidden: true })).toBeTruthy();
     expect(screen.getByText('Draždiak/1', { hidden: true })).toBeTruthy();
-    expect(screen.getByText('W/25', { hidden: true })).toBeTruthy();
-    expect(screen.getByText('Wed', { hidden: true })).toBeTruthy();
+    expect(screen.getByText('Winter 2025', { hidden: true })).toBeTruthy();
+    expect(screen.getByText('Wednesday', { hidden: true })).toBeTruthy();
     expect(screen.getByText('20:00 - 21:30', { hidden: true })).toBeTruthy();
     expect(screen.getAllByText('Inactive', { hidden: true })).toHaveLength(1);
     expect(screen.queryByText('Patrónka/2', { hidden: true })).toBeNull();
