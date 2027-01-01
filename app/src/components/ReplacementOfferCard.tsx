@@ -29,7 +29,7 @@ export function ReplacementOfferCard({
   const offerTexts = useOfferTexts();
   const { language } = useLanguage();
   return (
-    <View testID={`offer-card-${offer.id}`} style={[styles.card, offer.cancelled ? styles.cardCancelled : null]}>
+    <View testID={`offer-card-${offer.id}`} style={styles.card}>
       {offer.cancelled ? (
         <>
           <Text style={styles.cancelled}>{offerTexts.cancelled}</Text>
@@ -101,7 +101,6 @@ const styles = StyleSheet.create({
     gap: 4,
     alignItems: 'center',
   },
-  cardCancelled: { borderWidth: 2, borderColor: '#B00020', borderRadius: 8 },
   cancelled: { fontSize: 16, fontWeight: '700', color: '#B00020', textAlign: 'center' },
   cancelNote: { fontSize: 16, color: '#B00020', textAlign: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
