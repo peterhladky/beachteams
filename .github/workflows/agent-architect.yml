@@ -54,5 +54,5 @@ jobs:
         run: bash scripts/agent/finish-architect.sh "$N"
 
       - name: Report failure
-        if: failure()
+        if: failure() || cancelled()
         run: bash scripts/agent/fail.sh "$N" "The Architect run failed. Re-apply the label state:req-approved to retry." state:req-approved

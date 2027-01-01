@@ -34,7 +34,7 @@ jobs:
   run:
     if: github.actor == (vars.APPROVER || github.repository_owner) || github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,10 +86,12 @@ jobs:
       # Copies taken before any agent-written code runs, so the checks cannot be altered by it.
       - name: Record the state before the repair
         id: before
+        timeout-minutes: 25
         run: |
           cp -R scripts "$RUNNER_TEMP/trusted"
           bash "$RUNNER_TEMP/trusted/agent/verify-test-repair.sh" baseline "$N" "$RUNNER_TEMP/repair"
           cp "$RUNNER_TEMP/repair/older-files" agent-in/failing-older-tests.txt
+          cp "$RUNNER_TEMP/repair/hung-files" agent-in/hanging-tests.txt
           echo "allow=$(bash "$RUNNER_TEMP/trusted/agent/verify-test-repair.sh" regex "$N" "$RUNNER_TEMP/repair")" >> "$GITHUB_OUTPUT"
 
       - name: Test Designer (repair mode)
@@ -112,6 +114,7 @@ jobs:
       - name: Verify that nothing was weakened
         id: verify
         continue-on-error: true
+        timeout-minutes: 25
         run: bash "$RUNNER_TEMP/trusted/agent/verify-test-repair.sh" verify "$N" "$RUNNER_TEMP/repair"
 
       - name: Guard again (the tests that just ran are agent-written code)
@@ -128,7 +131,14 @@ jobs:
         run: bash scripts/agent/finish-test-repair.sh "$N" "$BRANCH" "$OUTCOME" "$RUNNER_TEMP/repair"
 
       - name: Report failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/agent/fail.sh "$N" "The automatic test repair run failed; nothing was changed. To retry, run Actions > agent-test-repair (issue number $N)."
+        # The marker must be the first line: handle-answer.sh reads it.
+        run: |
+          bash scripts/agent/fail.sh "$N" "<!-- pipeline-question: repair-again -->
+          **Question: the automatic test repair stopped before it finished, and no test was changed. Run it again?**
+          - \`yes\`: the Test Designer tries the repair again and the Developer restarts.
+          - \`no\`: nothing runs; the unfinished work stays where it is.
+
+          If it stops a second time, the pipeline itself needs a fix."

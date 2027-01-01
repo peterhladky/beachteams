@@ -204,6 +204,8 @@ jobs:
         run: bash scripts/ci/test-finish.sh
       - name: Automatic test repair self-test
         run: bash scripts/ci/test-test-repair.sh
+      - name: Self-test a test that never finishes
+        run: bash scripts/ci/test-jest-limited.sh
       - name: Owner change (/fix) self-test
         run: bash scripts/ci/test-owner-change.sh
       - name: Older test updates self-test
