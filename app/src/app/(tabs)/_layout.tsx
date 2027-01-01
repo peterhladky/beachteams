@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import { createTabButton } from '../../components/TabButton';
 import { theme } from '../../constants/theme';
 import { useTexts } from '../../hooks/useLanguage';
+import { usePushRegistration } from '../../hooks/usePushRegistration';
 import type { Texts } from '../../i18n/texts';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -19,6 +20,7 @@ export const unstable_settings = { anchor: 'index' };
 
 export default function TabsLayout() {
   const tabTexts = useTexts().tabs;
+  usePushRegistration();
   return (
     <Tabs
       backBehavior="initialRoute"
