@@ -132,14 +132,16 @@ A few things cannot be relied on in Expo Go, above all **push notifications**. F
 ### TestFlight (when Expo Go is not enough)
 TestFlight needs the paid Apple Developer account, no Developer Mode and no Mac. Not yet run for this project: the first time, compare with the current Expo docs (<https://docs.expo.dev/submit/testflight/>).
 
-Once, from a clean `main`, in `app/`:
-1. `npx eas-cli@latest login`, then `npx eas-cli@latest init`. It writes `extra.eas.projectId` into `app.json`. The ID is not secret.
-2. `npx eas-cli@latest build:configure` creates `eas.json`. Check that its `production` profile has `"environment": "production"`.
+Once, in `app/`:
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init`. It writes `extra.eas.projectId` into `app.json`. The ID is not secret. (Done with REQ-86.)
+2. In `eas.json` (created with REQ-86), the `production` profile needs `"environment": "production"`. In `app.json`, `plugins` needs `"expo-notifications"`; without it the build cannot receive push.
 3. On expo.dev, project > Environment variables, add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `production`. The cloud build does not see your `app/.env`. Never add the secret key.
 4. For push: `npx eas-cli@latest credentials`, platform iOS, and let it create the Apple push key.
 5. Commit `app.json` and `eas.json`.
 
 For each new version: apply new SQL migrations first, then run `npx testflight` in `app/` and install the build from the TestFlight app. You, as a member of your Apple team, need no review; friends are external testers and the first build of each version is reviewed by Apple. A build expires 90 days after upload.
+
+To check push without any sender: copy your token from the table `push_tokens` in Supabase into <https://expo.dev/notifications> and send a test message. Do not post the token anywhere else.
 
 A new build is needed only when the app itself changed. Changes on the server (Supabase) need none.
 
@@ -154,7 +156,7 @@ Expo Go and the TestFlight app are two separate apps with separate log-ins, so o
 Rules that keep the tests reliable:
 - A phone's push address belongs to the member who logged in **last in that app**. In the TestFlight app, stay logged in as yourself.
 - If you do change the member there, log out **while online**. An offline log-out leaves the old address behind, and the phone keeps getting that member's notifications.
-- Test users have no phone of their own, so a notification for them arrives nowhere. That is correct, not a bug.
+- Do not judge push by what Expo Go shows: a notification for a test user normally arrives nowhere. To see what a member receives, be that member in the TestFlight app.
 - Both apps use the same Supabase project as your friends. Use a team that contains only you and test users, so that no friend gets a test notification.
 
 ## 10. Daily use cheat sheet
@@ -228,6 +230,7 @@ Verified in a sandbox: the Expo app (lint, typecheck, tests, Android bundle expo
 | Supabase calls fail with "Invalid API key" | The Publishable key was pasted with a space/line break, or you pasted the **Secret** key. Use the key that starts with `sb_publishable_`. |
 | Expo Go cannot open the app | Same Wi-Fi? Try `npx expo start --tunnel`. |
 | Push notifications do not arrive in Expo Go | Expected. Check them in TestFlight (section 9). |
+| `npx expo start` looks for "BeachTeams" instead of Expo Go | The package `expo-dev-client` is installed. Use `npx expo start --go`, or remove it: `npm uninstall expo-dev-client` in `app/`. |
 | The iPhone asks for Developer Mode | You installed a development or ad-hoc build. Delete it and use Expo Go or TestFlight (section 9). |
 | `main-watch` opened an alert issue | Someone other than the approver pushed to `main`. Review the commit; revert it if it was not yours. |
 
