@@ -139,7 +139,7 @@ Once, in `app/`:
 4. For push: `npx eas-cli@latest credentials`, platform iOS, and let it create the Apple push key.
 5. Commit `app.json` and `eas.json`.
 
-For each new version: apply new SQL migrations first, then run `npx testflight` in `app/` and install the build from the TestFlight app. You, as a member of your Apple team, need no review; friends are external testers and the first build of each version is reviewed by Apple. A build expires 90 days after upload.
+For each new version: apply new SQL migrations first, then run `npx eas-cli@latest build --platform ios --profile production --auto-submit` in `app/` (not `npx testflight`: on Windows it stops with `spawn npx ENOENT`) and install the build from the TestFlight app. You, as a member of your Apple team, need no review; friends are external testers and the first build of each version is reviewed by Apple. A build expires 90 days after upload.
 
 To check push without any sender: copy your token from the table `push_tokens` in Supabase into <https://expo.dev/notifications> and send a test message. Do not post the token anywhere else.
 
