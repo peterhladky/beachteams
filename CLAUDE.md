@@ -14,7 +14,7 @@ Read these first, in this order:
 - Mobile app in `app/`: Expo (React Native) + TypeScript (`strict`), iOS and Android. Check the `expo` major version in `app/package.json` and use the matching docs (see `app/AGENTS.md`); never rely on memory for Expo APIs.
 - Navigation: Expo Router is installed. Routes are files in `app/src/app/` (`_layout.tsx`, `index.tsx`, ...); keep components, hooks and services outside that folder. Follow `app/AGENTS.md`.
 - Supabase client: `app/src/lib/supabase.ts` (`getSupabase()`), configured through `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (publishable key `sb_publishable_...`; do not use the legacy anon key) in `app/.env` (never committed; see `app/.env.example`).
-- Backend: Supabase (Postgres, Auth, Storage). SQL migrations live in `supabase/migrations/` and are applied by a human, never by an agent.
+- Backend: Supabase (Postgres, Auth, Storage). SQL migrations live in `supabase/migrations/` and are applied by a human, never by an agent. Edge Functions live in `supabase/functions/` and are deployed by a human.
 - Tests: jest-expo + @testing-library/react-native. Lint: ESLint (eslint-config-expo).
 
 ## Commands (run from the repository root; the `--prefix` form is deliberate)

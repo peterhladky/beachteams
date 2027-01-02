@@ -104,7 +104,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/protected-paths.sh worktree .
-          bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/migrations/)'
+          bash scripts/agent/discard-outside.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/(migrations|functions)/)'
+          bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/(migrations|functions)/)'
           test -z "$(git status --porcelain --untracked-files=all -- app/__tests__/acceptance)" || { echo "::error::acceptance tests were modified"; exit 1; }
           echo "status=$(jq -r '.status // "missing"' agent-out/result.json 2>/dev/null || echo missing)" >> "$GITHUB_OUTPUT"
 
@@ -115,7 +116,13 @@ jobs:
         timeout-minutes: 12
         run: |
           set -o pipefail
-          npm --prefix app run check 2>&1 | tee agent-in/check.log
+          {
+            if [ -s "$RUNNER_TEMP/discarded-files.txt" ]; then
+              echo "The workflow undid your changes to these files (outside the allowed paths; do not make them again):"
+              cat "$RUNNER_TEMP/discarded-files.txt"
+            fi
+            npm --prefix app run check
+          } 2>&1 | tee agent-in/check.log
 
       - name: Reset agent output for attempt 2
         if: steps.check1.outcome == 'failure'
@@ -141,7 +148,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/protected-paths.sh worktree .
-          bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/migrations/)'
+          bash scripts/agent/discard-outside.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/(migrations|functions)/)'
+          bash scripts/ci/assert-only-changed.sh '^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/(migrations|functions)/)'
           test -z "$(git status --porcelain --untracked-files=all -- app/__tests__/acceptance)" || { echo "::error::acceptance tests were modified"; exit 1; }
 
       - name: Checks (attempt 2)
@@ -151,7 +159,13 @@ jobs:
         timeout-minutes: 12
         run: |
           set -o pipefail
-          npm --prefix app run check 2>&1 | tee agent-in/check.log
+          {
+            if [ -s "$RUNNER_TEMP/discarded-files.txt" ]; then
+              echo "The workflow undid your changes to these files (outside the allowed paths; do not make them again):"
+              cat "$RUNNER_TEMP/discarded-files.txt"
+            fi
+            npm --prefix app run check
+          } 2>&1 | tee agent-in/check.log
 
       - name: Apply result (commit, PR, review)
         env:

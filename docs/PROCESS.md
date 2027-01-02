@@ -31,7 +31,7 @@ You approve at the human gates below.
 | requirements-engineer | label `state:needs-re` | requirement text, questions, risk tier | change any repo file |
 | architect | label `state:req-approved` on risk medium/high | `docs/design/REQ-N.md` | change code |
 | test-designer | `state:req-approved` (low) or `state:design-approved` | `app/__tests__/acceptance/req-N/**`, `docs/test-plans/REQ-N.md` | change app code |
-| developer | dispatched by test-designer, or `/fix ...` comment on an agent PR | app code, own unit tests, migrations | touch acceptance tests, workflows, rules |
+| developer | dispatched by test-designer, or `/fix ...` comment on an agent PR | app code, own unit tests, migrations, Edge Functions | touch acceptance tests, workflows, rules |
 | reviewer | dispatched after developer/fix | review comment (read-only) | change files |
 | security-reviewer | dispatched with reviewer | security comment (read-only) | change files |
 | release-manager | manual dispatch | changelog + release notes | publish anything |
@@ -46,6 +46,9 @@ You approve at the human gates below.
 
 Only the approver (repository variable `APPROVER`, default: the repo owner) can trigger the
 pipeline with a label. A guard workflow removes gate labels applied by anyone else.
+
+The pipeline confirms every gate label with a comment (what runs, link to the run), or says why nothing starts.
+After you merge a `pipeline-fix` PR, the requirements on its `Resumes: #N` lines restart by themselves.
 
 ## Human gates
 | Gate | You decide | Evidence | How it is enforced |

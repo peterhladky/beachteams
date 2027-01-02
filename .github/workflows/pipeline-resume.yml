@@ -1,0 +1,29 @@
+name: pipeline-resume
+
+# The approver merged a pipeline-fix pull request: restart the requirements that waited for it
+# (lines "Resumes: #N" in its description). No AI here.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+  actions: write
+
+jobs:
+  resume:
+    if: github.actor == (vars.APPROVER || github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restart waiting requirements
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: bash scripts/agent/resume-after-fix.sh "$SHA"

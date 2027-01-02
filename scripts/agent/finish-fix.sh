@@ -9,7 +9,7 @@ status=$(jget "$R" '.status')
 
 if [ "$status" = "blocked" ]; then
   msg=$(mktemp)
-  { echo "The Developer could not apply the requested fix:"; echo; jq -r '.blocked_reason // "(no reason given)"' "$R"; } > "$msg"
+  { echo "The Developer could not apply the requested fix:"; echo; jq -r '.blocked_reason // "(no reason given)"' "$R"; discarded_section; } > "$msg"
   failure_report_append "$msg"
   comment "$PR" "$msg"
   exit 0
@@ -39,6 +39,7 @@ msg=$(mktemp)
   echo "### Fix applied"
   echo "- Checks run by the workflow (lint, types, tests): **$([ "$CHECK" = success ] && echo PASSED || echo FAILED)**"
   echo "- The Human gates checklist was reset: please re-check before merging."
+  discarded_section
   if [ -s agent-out/test-notes.md ]; then
     echo
     echo "**Older acceptance tests were updated to your request** (please look at them at G3):"

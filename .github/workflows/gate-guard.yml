@@ -33,3 +33,37 @@ jobs:
           gh api -X DELETE "repos/$REPO/issues/$NUM/labels/$enc" >/dev/null || true
           gh api "repos/$REPO/issues/$NUM/comments" \
             -f body="The label \`$LABEL\` is a human approval gate and may only be applied by the approver. It was applied by \`$WHO\` and has been removed."  >/dev/null
+
+  # The approver added a gate label where no workflow listens: say so instead of staying silent.
+  explain:
+    if: >-
+      contains(fromJSON('["state:req-approved","state:design-approved"]'), github.event.label.name) &&
+      github.event.sender.login == (vars.APPROVER || github.repository_owner) &&
+      (
+        github.event_name == 'pull_request' ||
+        !contains(github.event.issue.labels.*.name, 'requirement') ||
+        (github.event.label.name == 'state:req-approved' &&
+         !contains(github.event.issue.labels.*.name, 'risk:low') &&
+         !contains(github.event.issue.labels.*.name, 'risk:medium') &&
+         !contains(github.event.issue.labels.*.name, 'risk:high'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Explain why nothing starts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUM: ${{ github.event.issue.number || github.event.pull_request.number }}
+          LABEL: ${{ github.event.label.name }}
+          KIND: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$KIND" = pull_request ]; then
+            why="this is a pull request. Add the label to the requirement issue instead."
+          else
+            why="this issue lacks the label \`requirement\` or a risk label (\`risk:low\`, \`risk:medium\` or \`risk:high\`). Add \`state:needs-re\` to let the Requirements Engineer finish it, or add the missing label and then remove and re-add \`$LABEL\`."
+          fi
+          gh api "repos/$REPO/issues/$NUM/comments" \
+            -f body="<!-- pipeline-ack -->
+          Got \`$LABEL\`, but nothing starts: $why" >/dev/null
