@@ -83,7 +83,7 @@ describe('REQ-149: notify contacted players of a new replacement request', () =>
     await fireEvent.press(screen.getByRole('button', { name: 'Save offer', ...H }));
     expect(await screen.findByText(/Offer saved/i, H)).toBeTruthy();
     await waitFor(() => expect(mockInvoke).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('alert', H)).toBeNull();
+    expect(screen.queryAllByRole('alert', H).map((n) => n.props.children)).toEqual(['Offer saved.']);
     expect(screen.queryByText(/push-secret-detail|notification|push/i, H)).toBeNull();
     expect(offers.saves()).toHaveLength(1);
   });
