@@ -238,10 +238,19 @@ export async function cancelOffer(offerId: string, note: string | null): Promise
   }
 }
 
+/** Asks the server to push the new offer to the players it is meant for. Not awaited; every failure is ignored. */
+function notifyOffer(offerId: string): void {
+  try {
+    Promise.resolve(client().functions.invoke('notify-offer', { body: { offerId } })).catch(logDevError);
+  } catch (err) {
+    logDevError(err);
+  }
+}
+
 /** Saves one offer. No server message is ever returned to the caller. */
 export async function saveOffer(input: SaveOfferInput): Promise<SaveOfferResult> {
   try {
-    const { error } = await client().rpc('create_replacement_offer', {
+    const { data, error } = await client().rpc('create_replacement_offer', {
       p_team: input.teamId,
       p_play_date: input.date,
       p_user_ids: input.userIds,
@@ -255,6 +264,7 @@ export async function saveOffer(input: SaveOfferInput): Promise<SaveOfferResult>
       const duplicate = code === '23505' || (typeof message === 'string' && /already in an offer/i.test(message));
       return { ok: false, reason: duplicate ? 'duplicate' : 'failed' };
     }
+    if (typeof data === 'string') notifyOffer(data);
     return { ok: true };
   } catch (err) {
     logDevError(err);
