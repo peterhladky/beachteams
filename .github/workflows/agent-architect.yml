@@ -35,6 +35,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Tell the owner that the gate was seen
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/agent/ack-gate.sh "$N" "state:req-approved" "Architect"
+
       - name: Prepare inputs
         run: bash scripts/agent/prepare-issue.sh "$N"
 

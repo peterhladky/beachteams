@@ -7,7 +7,7 @@ set -euo pipefail
 BASE_BRANCH="${BASE_BRANCH:-main}"
 RUN_URL="${RUN_URL:-}"
 # Paths that count as implementation work: a branch that has any of them must not be thrown away.
-IMPL_PATHS='^(app/(src|assets|__tests__/unit)/|app/app\.json$|supabase/migrations/)'
+IMPL_PATHS='^(app/(src|assets|__tests__/unit)/|app/app\.json$|supabase/(migrations|functions)/)'
 
 die() { echo "::error::$*" >&2; exit 1; }
 need_file() { [ -s "$1" ] || die "expected agent output '$1' is missing or empty"; }
@@ -40,6 +40,14 @@ failure_report_append() {
     if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$rep" >> "$GITHUB_STEP_SUMMARY" || true; fi
   fi
   return 0
+}
+# Names the changes discard-outside.sh undid in this run. Prints nothing when there were none.
+discarded_section() {
+  local list="${RUNNER_TEMP:-/tmp}/discarded-files.txt"
+  [ -s "$list" ] || return 0
+  echo
+  echo "**Undone by the workflow** (the Developer may not change these files; if the feature needs one of them, that is a pipeline or setup fix):"
+  sed 's/^/- `/; s/$/`/' "$list"
 }
 needs_human() {
   local n="$1" msg="$2" f

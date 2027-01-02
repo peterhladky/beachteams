@@ -98,6 +98,7 @@ if [ "$status" = "blocked" ]; then
     echo
     jq -r '.blocked_reason // "(no reason given)"' "$R"
     if [ -s agent-out/pr-body.md ]; then echo; echo "---"; echo "Notes from the agent (not verified by the pipeline):"; echo; cat agent-out/pr-body.md; fi
+    discarded_section
     if [ -z "$repair" ]; then
       echo
       echo "When resolved, run the Developer again: Actions > agent-developer > Run workflow (issue number $N)."
@@ -131,6 +132,10 @@ older=$(git diff --name-only --no-renames --diff-filter=MD "origin/$BASE_BRANCH.
 printf '%s\n' "$changed" | grep -qE '^app/package(-lock)?\.json$' && deps=true
 migs=$(printf '%s\n' "$changed" | grep -E '^supabase/migrations/.*\.sql$' || true)
 
+# Edge Functions (folders starting with _ hold shared code and are not deployed on their own).
+funcs=$(printf '%s\n' "$changed" | sed -nE 's#^supabase/functions/([A-Za-z0-9][A-Za-z0-9_-]*)/.*#\1#p' | sort -u)
+if [ -z "$funcs" ] && grep -q '^supabase/functions/_' <<<"$changed"; then funcs="<every function that uses the changed shared code>"; fi
+
 # Acceptance tests the pipeline repaired on this branch: the owner must see and accept them.
 repaired=$(git log --format= --name-only -E --grep="^test: repair acceptance tests for REQ-$N\$" "origin/$BASE_BRANCH..HEAD" | sed '/^$/d' | sort -u)
 
@@ -151,8 +156,10 @@ body=$(mktemp)
   echo "- Branch: \`$branch\`"
   if [ "$deps" = true ]; then echo "- **Dependencies changed** - read the package.json / lockfile diff carefully"; fi
   if [ -n "$migs" ]; then echo "- **SQL migrations in this PR** (apply to Supabase only after merge, by you):"; printf '%s\n' "$migs" | sed 's/^/  - `/; s/$/`/'; fi
+  if [ -n "$funcs" ]; then echo "- **Supabase Edge Functions in this PR** (deploy after merge and after the migrations, by you):"; printf '%s\n' "$funcs" | sed 's/^/  - `npx supabase functions deploy /; s/$/`/'; fi
   if [ -n "$older" ]; then echo "- **Older acceptance tests changed** (replaced criteria, value updates or automatic repairs, each explained in the comments of #$N):"; printf '%s\n' "$older" | sed 's/^/  - `/; s/$/`/'; fi
   if [ -n "$repaired" ]; then echo "- **Acceptance tests repaired automatically** (the Developer reported a defect, the Test Designer changed them; reason in #$N):"; printf '%s\n' "$repaired" | sed 's/^/  - `/; s/$/`/'; fi
+  discarded_section
   echo
   phone_prep_section "$branch"
   echo

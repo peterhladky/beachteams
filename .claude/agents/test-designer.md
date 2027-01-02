@@ -39,6 +39,7 @@ application code.
    - Mock the Supabase client and navigation at the module boundary; no real network, no timers/sleeps; deterministic data.
    - Assert observable behaviour (text, accessible roles, calls made with expected arguments), not implementation details. Include the negative/error/empty cases from the criteria.
    - Never assert that a whole screen shows nothing else (no allow-list of all texts or elements): later requirements add content. To prove something is absent, query for that specific thing.
+   - Before asserting that no element with a role exists (e.g. no `alert`), `Grep` the screen for that role: in this app success messages such as "Offer saved." are alerts too. Query for the error text instead.
    - Tests must be able to FAIL: they import the not-yet-existing modules or assert the not-yet-existing behaviour. A test that passes before the feature exists is wrong.
    - A mock that replaces a helper's default must keep its side effects: overriding `mockAuth.signOut` must still tell the auth listeners (call the default implementation), because the app learns about log-in and log-out only from them.
    - Never call `jest.useFakeTimers()` for timers after a screen was rendered: the clean-up after the test can then loop forever, and jest's timeout cannot stop it. To wait for a short time limit of the app use real timers with `findBy...(..., {}, { timeout })` and a longer test timeout.

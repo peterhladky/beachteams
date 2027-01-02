@@ -72,6 +72,18 @@ subject='test: repair acceptance tests for REQ-33'
 REASON="$T AC-3 cannot pass"
 
 # ---- the decision in finish-dev.sh
+# REQ-149: only server code written, plus a stray file the workflow undid
+new_case server; result blocked test_defect "$REASON"
+mkdir -p supabase/functions/notify supabase/functions/_shared; echo f > supabase/functions/notify/index.ts; echo s > supabase/functions/_shared/t.ts
+echo app/package.json > "$RUNNER_TEMP/discarded-files.txt"
+check "a defect with only an Edge Function succeeds" run finish-dev.sh 33 agent/req-33 failure
+has "the Edge Function counts as saved code: the repair starts" "$STUB/calls" 'workflow run agent-test-repair.yml'
+has "the undone file is named" "$STUB/comments" '- `app/package.json`'
+result "done"; rm -f "$RUNNER_TEMP/discarded-files.txt"
+check "the finished run succeeds" run finish-dev.sh 33 agent/req-33 success
+has "the pull request says how to deploy the function" "$STUB/prbody" '`npx supabase functions deploy notify`'
+hasnt "shared code is not deployed on its own" "$STUB/prbody" 'deploy _shared'
+
 new_case defect; result blocked test_defect "$REASON"; echo '18:00 20:00' > app/src/teams.tsx
 check "a test defect run succeeds" run finish-dev.sh 33 agent/req-33 failure
 has "the repair is started" "$STUB/calls" 'workflow run agent-test-repair.yml'
@@ -116,6 +128,11 @@ edit() { sed -i "$1" $T; }
 repair_case good; edit 's/IMPOSSIBLE/20:00/'
 check "a correct repair is accepted" verify
 check "the implementation is restored afterwards" test -f app/src/teams.tsx -a -z "$(git status --porcelain -- app/src)"
+
+repair_case serverside; mkdir -p supabase/functions/n; echo f > supabase/functions/n/index.ts; git add -A; git commit -qm fn
+edit 's/IMPOSSIBLE/20:00/'
+check "a repair next to server code is accepted" verify
+check "the server code is restored afterwards" test -f supabase/functions/n/index.ts -a -z "$(git status --porcelain -- supabase)"
 
 repair_case vacuous; edit 's/IMPOSSIBLE/title/'
 not "a test that passes without the feature is rejected" verify

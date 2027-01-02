@@ -22,7 +22,7 @@ newrepo() { # newrepo <dir>: committed baseline with a legacy test, a source fil
   echo a > app/src/app/index.tsx; echo a > .github/x.yml; printf "agent-out/\nagent-in/\n" > .gitignore
   git add -A; git commit -q -m base
 }
-ALLOW='^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/migrations/)'
+ALLOW='^(app/(src/|__tests__/(unit|helpers)/|assets/|app\.json$)|supabase/(migrations|functions)/)'
 LEGACY='^app/__tests__/[^/]+\.test\.tsx?$'
 
 # --- guard: deletion of a legacy test
@@ -39,6 +39,31 @@ fails_ "deleting an acceptance test is rejected" env ALLOW_DELETE="$LEGACY" bash
 
 newrepo "$work/g4"; rm app/__tests__/home.test.tsx; echo x > .github/x.yml
 fails_ "an unrelated change next to a legal deletion is still rejected" env ALLOW_DELETE="$LEGACY" bash "$GUARD" "$ALLOW"
+
+# --- discard-outside: a stray change is undone, so the run (and what the agent reported) survives
+DISCARD="$here/../agent/discard-outside.sh"; LIST="$RUNNER_TEMP/discarded-files.txt"
+newrepo "$work/o1"; echo '{}' > app/package.json; git add -A; git commit -q -m pkg; rm -f "$LIST"
+echo changed > app/package.json; echo x > "stray file.txt"; git add "stray file.txt"; rm app/__tests__/other.test.tsx
+mkdir -p supabase/functions/notify app/src/new; echo f > supabase/functions/notify/index.ts; echo n > app/src/new/a.ts
+passes "stray changes are undone" env ALLOW_DELETE="$LEGACY" bash "$DISCARD" "$ALLOW"
+[ "$(cat app/package.json)" = '{}' ] && [ ! -e "stray file.txt" ] && ok "the changed file is restored, the new one removed" || bad "the changed file is restored, the new one removed"
+[ -e supabase/functions/notify/index.ts ] && [ -e app/src/new/a.ts ] && ok "the Edge Function and the app code are kept" || bad "the Edge Function and the app code are kept"
+[ ! -e app/__tests__/other.test.tsx ] && ok "an allowed deletion is kept" || bad "an allowed deletion is kept"
+[ "$(cat "$LIST")" = "$(printf 'app/package.json\nstray file.txt')" ] && ok "the undone files are listed" || bad "the undone files are listed"
+passes "the guard then passes" env ALLOW_DELETE="$LEGACY" bash "$GUARD" "$ALLOW"
+newrepo "$work/o2"; rm -f "$LIST"; echo weaker > app/__tests__/acceptance/req-1/a.test.tsx
+bash "$DISCARD" "$ALLOW" >/dev/null
+fails_ "a changed acceptance test is not hidden: the guard still fails" bash "$GUARD" "$ALLOW"
+newrepo "$work/o3"; rm -f "$LIST"; passes "nothing to undo is fine" bash "$DISCARD" "$ALLOW"
+
+# --- the Developer's allowed paths are written in several places: they must be the same everywhere
+wf="$here/../../.github/workflows"
+paths=$(grep -hE '(assert-only-changed|discard-outside)\.sh ' "$wf/agent-developer.yml" "$wf/agent-fix.yml" | grep -F "'^(app/(src/" | sed -E "s/^[^']*'([^']*)'.*/\1/")
+[ "$(wc -l <<<"$paths")" -eq 8 ] && [ "$(sort -u <<<"$paths")" = "$ALLOW" ] && ok "all workflows use the same allowed paths" || bad "all workflows use the same allowed paths"
+impl=$(sed -nE "s/^IMPL_PATHS='(.*)'$/\1/p" "$here/../agent/lib.sh")
+for p in app/src/a.ts app/app.json supabase/migrations/1.sql supabase/functions/notify/index.ts; do
+  grep -qE "$ALLOW" <<<"$p" && grep -qE "$impl" <<<"$p" && ok "$p may be written and counts as work to save" || bad "$p may be written and counts as work to save"
+done
 
 # --- apply-deletes
 newrepo "$work/d1"; mkdir agent-out
