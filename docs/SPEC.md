@@ -15,7 +15,7 @@ There will be two user types in the application:
 2. Admin user - able to manage users, their accesses or restrictions
 
 ## Platforms and distribution
-- iOS and Android via Expo. Distribution to friends: Expo Go / EAS builds (non-commercial, no app-store release required).
+- iOS and Android via Expo. Distribution to friends: Expo Go, TestFlight on iPhone, installable EAS build on Android (non-commercial, no app-store release required).
 - Languages: Slovak + English, user can switch between them
 
 ## Core features (the big picture, not requirements)

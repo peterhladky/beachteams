@@ -79,6 +79,7 @@ phone_prep_section() {
   else
     echo "- Expo Go on the phone must match the project's Expo SDK (see \`expo\` in \`app/package.json\`)."
   fi
+  echo "- No Developer Mode and no special build needed. What Expo Go cannot show (push notifications) you check after merge in TestFlight: \`SETUP.md\` section 9."
   echo "- Still blank? Shake the phone, tap Reload. If it stays blank, copy the red lines from the terminal into a comment on this PR."
   echo "- Delete nothing and edit nothing in VS Code while testing; discard changes afterwards with \`git restore .\`."
 }

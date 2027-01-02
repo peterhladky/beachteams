@@ -54,7 +54,7 @@ pipeline with a label. A guard workflow removes gate labels applied by anyone el
 | G1 | Requirement is right, complete, tier is right | Issue body, RE comment | Only you can add `state:req-approved`; next workflow checks the sender |
 | G2 | Design, data model, new dependencies | Design PR | You install any approved package yourself (`npx expo install ...` in `app/`, committed to `main`), merge the design PR, then add `state:design-approved`; the workflow checks the design file is on `main` |
 | G3 | Diff is correct, safe, on scope | Review + security comments, traceability table, files changed | Required statuses `agentic/*` + only you merge |
-| G4 | It works on a real phone | Branch checkout + Expo Go | Unticked "Human gates" checklist in the PR body fails `agentic/human-gates` |
+| G4 | It works on a real phone. For what Expo Go cannot show (push notifications): nothing else broke; the real thing is checked after merge in TestFlight (`SETUP.md` section 9) | Branch checkout + Expo Go | Unticked "Human gates" checklist in the PR body fails `agentic/human-gates` |
 | G5 | Release now | Release PR (changelog, migration list) | Tag/GitHub release is only created if the release PR is merged by the approver |
 | G6 | Change to agent rules | Process PR + evidence | `agentic/protected-paths` fails until you add `rules-change-approved` |
 

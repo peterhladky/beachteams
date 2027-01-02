@@ -123,7 +123,39 @@ npm ci
 npx expo start
 ```
 Go back with `git switch main`.
-Note: Expo Go cannot run every native library. If a requirement adds one, you will need a development build (see Expo docs: EAS development build).
+Every pull request is tested in **Expo Go**. You do not need Developer Mode on the iPhone, and this project does not use development builds (`expo-dev-client`, `eas device:create`), because those need Developer Mode.
+
+A few things cannot be relied on in Expo Go, above all **push notifications**. For such a requirement:
+- Before merge, check in Expo Go that nothing else broke. That is what the G4 tick means here.
+- After merge, check the real thing once in **TestFlight** (below). Related requirements can share one TestFlight check.
+
+### TestFlight (when Expo Go is not enough)
+TestFlight needs the paid Apple Developer account, no Developer Mode and no Mac. Not yet run for this project: the first time, compare with the current Expo docs (<https://docs.expo.dev/submit/testflight/>).
+
+Once, from a clean `main`, in `app/`:
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init`. It writes `extra.eas.projectId` into `app.json`. The ID is not secret.
+2. `npx eas-cli@latest build:configure` creates `eas.json`. Check that its `production` profile has `"environment": "production"`.
+3. On expo.dev, project > Environment variables, add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for `production`. The cloud build does not see your `app/.env`. Never add the secret key.
+4. For push: `npx eas-cli@latest credentials`, platform iOS, and let it create the Apple push key.
+5. Commit `app.json` and `eas.json`.
+
+For each new version: apply new SQL migrations first, then run `npx testflight` in `app/` and install the build from the TestFlight app. You, as a member of your Apple team, need no review; friends are external testers and the first build of each version is reviewed by Apple. A build expires 90 days after upload.
+
+A new build is needed only when the app itself changed. Changes on the server (Supabase) need none.
+
+### Testing as several members on one phone
+Expo Go and the TestFlight app are two separate apps with separate log-ins, so one iPhone can be two members at once:
+
+| App on the iPhone | Logged in as | Use |
+|---|---|---|
+| **BeachTeams** (TestFlight) | always you | receives the notifications |
+| **Expo Go** | a test user (`tools/test-users/`) | does the things that should notify you |
+
+Rules that keep the tests reliable:
+- A phone's push address belongs to the member who logged in **last in that app**. In the TestFlight app, stay logged in as yourself.
+- If you do change the member there, log out **while online**. An offline log-out leaves the old address behind, and the phone keeps getting that member's notifications.
+- Test users have no phone of their own, so a notification for them arrives nowhere. That is correct, not a bug.
+- Both apps use the same Supabase project as your friends. Use a team that contains only you and test users, so that no friend gets a test notification.
 
 ## 10. Daily use cheat sheet
 | You want to... | You do | Then |
@@ -145,7 +177,7 @@ Note: Expo Go cannot run every native library. If a requirement adds one, you wi
 4. Put the new version into your friends' hands. Options (check the current Expo documentation, plans and limits change):
    - **Quick circle of testers**: friends use Expo Go and you keep `npx expo start --tunnel` running while you demo; fine for early stages.
    - **Android**: `npx eas-cli@latest build --platform android --profile preview` produces an installable APK you can share by link. EAS has a free tier with a limited number of builds.
-   - **iOS**: sharing installable builds outside Expo Go needs an Apple Developer account (about 99 USD/year, TestFlight or ad-hoc).
+   - **iOS**: TestFlight, see section 9. Friends are external testers. Do not use ad-hoc (internal distribution) builds: they need Developer Mode on every iPhone.
    - After the first build, JavaScript-only changes can be sent over the air with `npx eas-cli@latest update`.
    Run `npx eas-cli@latest login` and `npx eas-cli@latest build:configure` once to create `eas.json`; it is not part of the template.
 
@@ -194,7 +226,9 @@ Verified in a sandbox: the Expo app (lint, typecheck, tests, Android bundle expo
 | Developer says `blocked`, needs a package | Install it yourself (`cd app; npx expo install <pkg>`, commit to the branch `agent/req-N` or main as the comment says), then re-run `agent-developer`. |
 | App shows "Supabase is not configured" | `app/.env` missing, variable names misspelled, or Expo was not restarted. Fix the file, then `npx expo start -c`. |
 | Supabase calls fail with "Invalid API key" | The Publishable key was pasted with a space/line break, or you pasted the **Secret** key. Use the key that starts with `sb_publishable_`. |
-| Expo Go cannot open the app | Same Wi-Fi? Try `npx expo start --tunnel`. A native library needs a development build. |
+| Expo Go cannot open the app | Same Wi-Fi? Try `npx expo start --tunnel`. |
+| Push notifications do not arrive in Expo Go | Expected. Check them in TestFlight (section 9). |
+| The iPhone asks for Developer Mode | You installed a development or ad-hoc build. Delete it and use Expo Go or TestFlight (section 9). |
 | `main-watch` opened an alert issue | Someone other than the approver pushed to `main`. Review the commit; revert it if it was not yours. |
 
 ## 16. Customising

@@ -83,7 +83,11 @@ grant execute on function public.register_push_token(text) to authenticated;
 - SQL/RLS behaviour is not testable in jest; it is covered by the manual checks and the reviewer reading the migration.
 
 ## 9. Rollout and rollback
-- Order: human applies the migration, runs `cd app` then `npx expo install expo-notifications`, sets up EAS project ID and FCM credentials, merges the code PR, builds a new development/EAS build (a JS-only update is not enough).
+- Order (changed by the owner on 2027-01-02; replaces the development build named in section 6):
+  1. Check in Expo Go that log-in, the main screens and log-out still work. Push stays silently off, because the package is not installed.
+  2. Merge the code PR, then apply the migration.
+  3. Together with the first sender (#149): install `expo-notifications`, add it to `plugins`, set up the EAS project ID and the Apple push key, and check real push once in TestFlight (`SETUP.md` section 9). FCM only when somebody uses Android.
+- For the sender design (#149-#151): send from the server only; delete a token when Expo reports `DeviceNotRegistered`; never notify the member who caused the event; also revoke insert and update on `push_tokens` from `authenticated` (security review of PR #153).
 - Rollback: revert the app PR (old builds simply never call the function). Database: `drop function public.register_push_token(text); drop table public.push_tokens;`. Data lost is only tokens, which are re-registered at the next app start of a newer build; nothing else depends on them until the sender requirements ship.
 
 ## 10. Open questions

@@ -20,6 +20,8 @@ has "fetches first" "$out" 'git fetch origin'
 has "cache clear start" "$out" 'npx expo start -c'
 has "installs dependencies" "$out" 'npm install'
 has "names the Expo Go major version" "$out" 'version **58.x**'
+has "no Developer Mode" "$out" 'No Developer Mode and no special build needed'
+has "points to TestFlight for push" "$out" '`SETUP.md` section 9'
 hasnt "no commit sha that goes stale after /fix" "$out" 'c9d6977'
 hasnt "no checkboxes (human-gates must not see them)" "$out" '- [ ]'
 out=$(phone_prep_section agent/req-7 "$w/missing.json")

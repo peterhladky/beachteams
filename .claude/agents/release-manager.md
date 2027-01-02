@@ -28,7 +28,7 @@ decides (gate G5).
 3. Write release notes for the friends: friendly, plain language, no jargon, what they will notice, anything they must do (e.g. update the app, log in again). Maximum 12 lines.
 4. Flag what needs human attention before shipping:
    - new SQL migrations (must be applied to the real Supabase project BEFORE the new app version is shipped; list them in order)
-   - new/changed app permissions or native dependencies (an Expo Go update may not be enough; a new build may be required)
+   - new/changed app permissions or native dependencies (a new TestFlight build is required, see `SETUP.md` section 9)
    - breaking changes (old app versions stop working?)
    - anything in the changes that looks unfinished or risky
 5. Write the outputs.
