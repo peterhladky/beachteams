@@ -3,6 +3,27 @@ import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 import { theme } from '../constants/theme';
 import { useTexts } from '../hooks/useLanguage';
 import { signOut } from '../services/auth';
+import { removeThisPhone } from '../services/pushTokens';
+
+const REMOVE_TOKEN_TIMEOUT_MS = 3000;
+
+/** Removes this phone's push token (needs the still-valid session), but never blocks log-out for long. */
+async function removeTokenThenSignOut(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.resolve(removeThisPhone()),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, REMOVE_TOKEN_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    // A failed removal must never stop the log-out.
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  await signOut();
+}
 
 export function LogoutButton() {
   const authTexts = useTexts().auth;
@@ -14,7 +35,7 @@ export function LogoutButton() {
         text: authTexts.logoutButton,
         style: 'destructive',
         onPress: () => {
-          void signOut();
+          void removeTokenThenSignOut();
         },
       },
     ]);
