@@ -74,6 +74,7 @@ Set `checks_passed` to true only if you saw `npm --prefix app run check` pass in
 
 ## How to test on a phone
 Numbered steps a non-developer can follow (which screen, what to tap, what should happen, including one failure/offline case).
+The steps must work in Expo Go. Put what Expo Go cannot show (push notifications) under a line "After merge, in TestFlight:". Never ask for a development build or Developer Mode.
 
 ## Acceptance criteria
 | AC | Covered by (test name / manual) |

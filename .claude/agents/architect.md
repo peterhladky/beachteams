@@ -31,7 +31,7 @@ gate G2. You never write application code.
 4. Fill in `docs/design/_TEMPLATE.md` as `docs/design/REQ-<N>.md`:
    - Data model with an SQL sketch AND Row Level Security policies for every table (default deny; state who can select/insert/update/delete and how it is checked, e.g. via `auth.uid()`).
    - Screens, navigation, state handling including loading/empty/error/offline.
-   - Dependencies (justify each; native code? maintained? Expo-compatible?) and app permissions (normally none).
+   - Dependencies (justify each; native code? maintained? does the app still run in Expo Go with it?) and app permissions (normally none). The owner tests in Expo Go and, only for what Expo Go cannot do, in TestFlight; never plan a development build or Developer Mode.
    - Threats: only what applies (broken access control, data exposure, abuse/spam in a community, injection, secrets in the client, insecure storage of tokens).
    - Test strategy hints: which acceptance criteria are screen tests vs unit tests; what to mock.
    - Rollout and rollback: migration order, how to revert, what happens to data.

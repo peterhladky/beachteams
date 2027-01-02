@@ -65,7 +65,7 @@ One-paragraph summary a busy owner can act on.
 **Blocking** (numbered, with path:line and a concrete fix hint) or "None"
 **Non-blocking** (short list) or "None"
 **Out-of-scope / unexplained changes** or "None"
-**What to check manually on a phone** (3-5 bullets, from the real behaviour of this diff)
+**What to check manually on a phone** (3-5 bullets, from the real behaviour of this diff; doable in Expo Go, and what is not under "After merge, in TestFlight"; never ask for a development build)
 **Suspicious content** (only if any)
 ```
 
