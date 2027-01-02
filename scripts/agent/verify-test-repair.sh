@@ -23,7 +23,7 @@ mkdir -p "$dir"; dir="$(cd "$dir" && pwd)"
 BASE_BRANCH="${BASE_BRANCH:-main}"
 own="app/__tests__/acceptance/req-$N"
 scope=("$own" app/__tests__/helpers)
-impl=(app/src app/app.json)
+impl=(app/src app/app.json supabase/migrations supabase/functions)
 . "$(dirname "${BASH_SOURCE[0]}")/jest-limited.sh"
 
 run_jest() { # run_jest <out.json> [path pattern]
@@ -37,12 +37,19 @@ run_check() { # run_check <typecheck|lint>: prints pass or fail
   else npm --prefix app run "$1" >/dev/null 2>&1 && echo pass || echo fail; fi
 }
 
-restore_impl() { git restore --source=HEAD --staged --worktree -- "${impl[@]}"; }
+impl_from() { # impl_from <commit>: a path that does not exist in that commit is removed
+  local p
+  for p in "${impl[@]}"; do
+    if git cat-file -e "$1:$p" 2>/dev/null; then git restore --source="$1" --staged --worktree -- "$p"
+    else git rm -rqf --ignore-unmatch -- "$p"; fi
+  done
+}
+restore_impl() { impl_from HEAD; }
 run_without_impl() { # run_without_impl <out.json>: the requirement's tests against the code of the base branch
   local base
   base=$(git merge-base "origin/$BASE_BRANCH" HEAD)
   trap restore_impl EXIT
-  git restore --source="$base" --staged --worktree -- "${impl[@]}"
+  impl_from "$base"
   run_jest "$1" "acceptance/req-$N/"
   restore_impl
   trap - EXIT

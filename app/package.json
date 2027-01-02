@@ -46,6 +46,9 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "modulePaths": [
+      "<rootDir>/node_modules"
+    ],
     "testMatch": [
       "**/__tests__/**/*.test.[jt]s?(x)",
       "**/*.test.[jt]s?(x)"

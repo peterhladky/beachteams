@@ -36,6 +36,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Tell the owner that the gate was seen
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/agent/ack-gate.sh "$N" "$LABEL" "Test Designer"
+
       - name: A merged design note must exist for design-approved
         if: github.event.label.name == 'state:design-approved'
         run: |

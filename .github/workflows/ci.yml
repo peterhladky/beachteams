@@ -208,6 +208,8 @@ jobs:
         run: bash scripts/ci/test-jest-limited.sh
       - name: Owner change (/fix) self-test
         run: bash scripts/ci/test-owner-change.sh
+      - name: Gate acknowledgement and resume self-test
+        run: bash scripts/ci/test-gate-reaction.sh
       - name: Older test updates self-test
         run: bash scripts/ci/test-older-tests.sh
 
